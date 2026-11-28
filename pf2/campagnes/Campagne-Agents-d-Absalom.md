@@ -143,7 +143,7 @@ Les conducteurs SQLite font foi pour les textes de jeu et horaires détaillés ;
 | 19 h 45–20 h 40 | 16 Kuthona : grand spectacle et attaque alchimique des Noirs Doigts. |
 | 20 h 40–21 h 05 | Derniers incidents, clôture de Shelyn, absence du dignitaire osirien. |
 | 21 h 05–21 h 40 | Palais des rêves : donjon express et preuves du meurtre accompli. |
-| 21 h 40–22 h 40 | Pratchett, ses deux ombres et quatre sceaux d'ascension. |
+| 21 h 40–22 h 40 | Pratchett et les quatre faveurs aléatoires de Norgorber ; ombres facultatives. |
 | 22 h 40–23 h | Enquête conclue selon les preuves, réhabilitation éventuelle, deuil et clôture. |
 
 ### Rencontre des deux équipes
@@ -216,7 +216,7 @@ Ils restent uniquement dans la version publiée archivée, pas dans notre Partie
 - Tester le Toolkit sur la scène existante avec deux comptes ; vérifier la disposition et les obstacles.
 - Préparer dans Foundry les scènes nécessaires au parcours A1–A9 et E1–E37, les Actors des fragments, dangers, ombres et Pratchett ; la mécanique décrite sur papier ne garantit pas leur création.
 - Vérifier les portraits importants (Wakeiwa, Nesret, Ralso, Pratchett) et présence/affiliation des artistes dans la continuité. Trois portraits du Ratisseur sont déjà importés, voir ci-dessous.
-- Valider l'équilibrage du rituel final du Ratisseur et des quatre sceaux de Pratchett. Reporter les résultats réellement joués, pas les valeurs proposées.
+- Valider l'équilibrage du rituel final du Ratisseur et des quatre faveurs de Pratchett. Reporter les résultats réellement joués, pas les valeurs proposées.
 - Les modèles et conducteurs sont actualisés ; les statuts de préparation et de partie jouée ne sont pas modifiés par cette réécriture.
 
 ## Hypothèse de travail — Palais des rêves comme source d'information
@@ -265,7 +265,7 @@ Lavarsus aurait averti le voleur, détourné la surveillance et étouffé l’al
 
 En partie 1, Lavarsus montre l’ordre de service légitime, le greffier possède encore le signalement initial et nie avoir reçu de consigne de le supprimer, la bourse n’a pas de témoin de remise ; Wakeiwa confirme l’absence de déplacement normal. Asilia suspend et vérifie hors champ ; Corvan ne participe pas. En partie 2 (E30), le brouillon du billet avec essais de signature, la copie annotée du registre et la note « 30 po — bourse à déposer au poste ; aucune remise à L. » établissent la mise en scène. Les plans et la plaque de rappel prouvent séparément le vol. Aucun lien avec le fantôme des anciens esclaves.
 
-Degré Faucheur : 0 si réhabilitation publique anticipée, 1 accusation contestée mais suspension, 2 discrédit durable. La difficulté du boss en dépend, pas la culpabilité réelle de Lavarsus.
+Degré Faucheur : 0 si réhabilitation publique anticipée, 1 accusation contestée mais suspension, 2 discrédit durable. Ce degré sert désormais au bilan narratif, pas au tirage des faveurs ni à la culpabilité réelle de Lavarsus.
 
 ## Continuité maison — Lavarsus
 
@@ -363,20 +363,23 @@ Tome 1, *Le Diable du Palais des rêves*, pp. 46–66 imprimées. Parcours : E1 
 
 Quatre pièces E30 : brouillon du faux ordre et essais de cachet, plan de Wakeiwa et croquis de la plaque, paiement Q-17 par le Palais, ordre concernant l'invité d'Osirion du 20. Le journal de Ralso et le registre E36 sont des preuves autonomes. Le rapprochement révèle la responsabilité de Pratchett dans les quatre actes et permet le réexamen de Lavarsus. Le théâtre de la preuve ne doit pas empêcher une enquête anticipée crédible.
 
-### Boss final : ascension à quatre sceaux (règle maison)
+### Boss final — quatre faveurs aléatoires de Norgorber (décision du 28 novembre, soir)
 
-Pratchett est un alchimiste fanatique qui vient d'achever le rite mais doit encore absorber les faveurs ; pas d'avatar complet. Une rencontre unique avec deux ombres. Hypothèse 4 PJ N2 : Pratchett N3 CA19 PV48 Perception+9 Vig+10 Réf+12 Vol+8 attaque+11 1d6+4 ; deux fioles fictives (1 éclaboussure). Ombres N0 CA15 PV12 +6 1d4+2, budget total 100 XP entre modéré et sévère. Ajuster avant initiative au groupe réel.
+Pratchett dispose d’une petite effigie de Norgorber à quatre visages. Au début de chacun de ses tours, lancer 1d4, y compris au premier tour ; chaque aspect peut revenir plusieurs fois. Un seul pouvoir par tour, déclenchement gratuit, trois actions habituelles. Aucun cumul de bonus passifs des anciens sceaux. Les effets durables (poison, objet volé, illusion jusqu’à la fin du prochain tour du PJ) restent suivis. Les degrés des hommages servent au bilan, ne modifient pas le tirage. L’ancien système de quatre absorptions dans un ordre fixe est abandonné dans la préparation active.
 
-Ordre **Père Écorcheur → Faucheur de Réputation → Noirs Doigts → Maître Gris**. Début à 0. Annoncer le prochain signe et son effet au début du round ; absorber un signe à la fin du round si Pratchett est conscient et relié, sauter les signes neutralisés. Quatre étapes maximum, pas de soin complet ni action supplémentaire. Chaque sceau demeure accessible et alimente son avantage tant qu'il est intact. Deux actions Religion/Occultisme/Arcanes/Artisanat/Vol DD16 ou Athlétisme DD18 ; réussite désactive, critique empêche également l'absorption suivante une fois ; échec critique 1d6 force, Vigueur basique DD16. Destruction physique possible : CA16 solidité3 PV12 seuil brisé6. Neutraliser un signe déjà absorbé retire son avantage et décrémente le compteur. Un moyen pertinent de rompre effectivement le lien est accepté. Inconscient ou mort : signes et ombres disparaissent. Les ombres disparaissent aussi quand tous les signes sont neutralisés. Pas de régénération ni nouvelle phase obligatoire.
+| d4 | Aspect | Faveur |
+| --- | --- | --- |
+| 1 | Père Écorcheur | Tous les jets d’attaque de Pratchett ce tour gagnent un degré : échec critique → échec → réussite → réussite critique ; plafond critique. Appliquer après le 1/20 naturel et les règles habituelles, MAP conservée. |
+| 2 | Faucheur de Réputation | PJ conscient choisi au hasard. Pratchett prend le visage d’un être auquel ce PJ ne peut faire de mal. Perte d’une action et interdiction d’attaquer ou de lui infliger des dégâts durant le prochain tour du PJ, sans sauvegarde. Les autres PJ restent libres. |
+| 3 | Noirs Doigts | Tous les PJ sont empoisonnés. Proposition : dégâts persistants de poison fixes 1, puis +1 à chaque nouvelle activation, jusqu’à guérison ; prochaine exposition repart à 1. Dégâts en fin de tour puis test nu DD15 normal. Immunités et soins applicables ; augmentation automatique maison, pas une affliction PF2 standard. |
+| 4 | Maître Gris | Vol divin garanti d’une arme tenue choisie au hasard parmi les armes adverses. Pas de sauvegarde. Proposition : l’arme réapparaît au pied de la statuette, récupérable à portée en Interagissant (1 action). Ne supprimer aucun Item Foundry ; restituer à la défaite. |
 
-| Sceau | Dégré et effet |
-|---|---|
-| Père Écorcheur | 2 par défaut : 8 PV temporaires une fois, +2 dégâts première mêlée réussie du tour ; 0 et signe inactif si meurtre empêché (variante degré 1 : 4 PV temporaires et +1). |
-| Faucheur | 0 : pas 1,5 m sans réaction à absorption ; 1 : +1 CA première attaque par round ; 2 : premières deux attaques. |
-| Noirs Doigts | 0 : +1 dégâts fantastiques au premier projectile réussi du tour ; 1 : idem et cône unique 1d6 Vig basique16 ; 2 : +2 et cône unique 2d6 Vig basique19, deux actions. |
-| Maître Gris | 0 : pas 1,5 m sans réaction à absorption ; 1 : +1 circonstance premier jet d'attaque par round ; 2 : idem et déplacement d'ombre unique de 3 m, une action. |
+Faucheur : Éos voit son vieux renard parlant ; Sashka voit Daren, Elira ou Odran Valeska. Portraits existants vérifiés dans Foundry. Pour les autres PJ réellement présents, choisir à partir des dossiers sans inventer de relation ou révéler de secret au groupe. La macro native Script [Pratchett — Masque du Faucheur](../../pf2e-val-toolkit/macros/Pratchett-Masque-du-Faucheur.js) est préparée : sélection du jeton de Pratchett, choix des quatre portraits ou chemin local, restauration de sa texture originale. Elle ne modifie ni l’Actor global ni les PJ, et ne gère pas automatiquement les règles du combat. Installation comme macro native MJ et test réel à faire.
 
-Les degrés proviennent des faits, voir les sections précédentes. Les effets ne se cumulent pas sur la même attaque pour P/N. Les PJ peuvent concentrer dégâts, couper les supports ou protéger les preuves ; la fuite éventuelle est courte et évitable. Le combat reste le final de cet arc, sans nouvelle intrigue imposée. Le bilan et la fête de Shelyn tiennent compte du deuil, de la sécurité, de la réputation, de la preuve du faux et des conséquences réellement jouées.
+Profil de base volontairement modeste, à équilibrer avec le groupe réel. Ancien profil N3 CA19 PV48 attaque +11 pour quatre PJ N2 et deux ombres N0 conservé en référence seulement, pas validé avec ces pouvoirs. Vérifier surtout le bonus d’attaque et le nombre d’ombres, possiblement zéro. Possibilité et difficulté de neutraliser la statuette, durée de confiscation et choix poison persistant/affliction à confirmer ; ne pas imposer l’ancien système de neutralisation des quatre sceaux.
+
+La défaite arrête les faveurs, restitue les armes, restaure l’apparence et dissipe les éventuelles ombres ; le poison se soigne normalement. Pas de seconde barre de PV, pas de fuite imposée. La fête finale tient compte des conséquences réellement jouées.
+
 
 ## Pistes envisagées, non imposées à la table
 
@@ -387,7 +390,7 @@ Les degrés proviennent des faits, voir les sections précédentes. Les effets n
 - Les propositions de ritualisation simplifiée (DD18 fixe ; modificateurs secondaires maison) et de catastrophe liée directement à la pression sont conservées comme variantes discutées, non règles actives. Le conducteur propose la version PF2 avec DD selon pression.
 - La version précédente de P2 avec captive Nalia à sauver est remplacée par Nesret mort ; ne pas mélanger les deux. La prévention antérieure effective reste possible, sans railroading.
 
-Les choix provisoires (identité de Nesret, profils N2, responsabilités de Wakeiwa, DD du rituel et effets des sceaux) sont ajustables par le MJ. Les conducteurs enregistrés constituent la version jouable, et le présent fichier la mémoire des décisions et des variantes. Ne pas marquer les événements comme joués avant la séance.
+Les choix provisoires (identité de Nesret, profils N2, responsabilités de Wakeiwa, DD du rituel et modalités des faveurs) sont ajustables par le MJ. Les conducteurs enregistrés constituent la version jouable, et le présent fichier la mémoire des décisions et des variantes. Ne pas marquer les événements comme joués avant la séance.
 
 
 ### Révision du 28 novembre — table et lisibilité
@@ -395,3 +398,5 @@ Les choix provisoires (identité de Nesret, profils N2, responsabilités de Wake
 Les deux préparations SQLite et leurs modèles sont synchronisés (P1 révision 10, P2 révision 8), index des 19 incidents, règles de doublon, six factions, accusation indépendante du fantôme, références finales. Sauvegarde avant modification dans `/home/valou/services/pf2-data/_AI/catalogue-backups/festival-20261128-2d10-102757.json`. Les statuts de préparation et la progression en jeu ne sont pas changés. La Rose 0.44.36 passe les tests de cinq accords, absence de répétition, erreurs, récompense unique et non-divulgation des futures configurations ; le rendu réel à deux comptes reste à vérifier après rechargement.
 
 Révision supplémentaire du 28 novembre : deux variantes de Lavarsus enregistrées en SQLite et modèles (P1 révision 11, P2 révision 9), sauvegarde `festival-lavarsus-variantes-20261128-105512.json`. Choix non tranché ; ne pas cumuler les deux dossiers.
+
+Mise à jour du soir : préparations et modèles synchronisés (P1 révision 12, P2 révision 10). Sauvegarde `festival-pratchett-faveurs-20261128-183608.json` ; ancien combat conservé dans celle-ci. Aucun Actor ni scène Foundry modifié.
