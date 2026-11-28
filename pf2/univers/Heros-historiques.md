@@ -84,7 +84,7 @@ Ce groupe est plus célèbre à l'échelle mondiale que celui de Corvan parce qu
 - **Aelyra** — elfe, magus et archéologue, sœur aînée de **Lethariel** ;
 - **Galahen** — ancien cube gélatineux devenu une personne humanoïde, puis champion de **Nocticula** ;
 - **Rovan Dheris** — forgeron nain de Janderhoff, érudit des runes et des métaux extraordinaires ;
-- **Veska Ornel** — sorcière varisienne spécialisée dans les présages, les incohérences du destin et les phénomènes temporels.
+- **Veska Ornel** — sorcière kitsune spécialisée dans les présages, les incohérences du destin et les phénomènes temporels.
 
 Lethariel a pu accompagner ponctuellement certaines expéditions, mais n'est pas membre permanent des Chasseurs de l'Étoile.
 
