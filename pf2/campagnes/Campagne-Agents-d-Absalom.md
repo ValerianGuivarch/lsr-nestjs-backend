@@ -118,67 +118,37 @@ Dates maison retenues :
 
 Pendant cette période, les aspirants Éclaireurs affectés comme agents spéciaux auprès de la garde de la Falaise doivent rester disponibles à Absalom.
 
-## Structure du mini-arc — deux séances (révision du 28 novembre)
+## Structure du mini-arc — conducteur actif (28 novembre, soir)
 
-Les conducteurs SQLite font foi pour les textes de jeu et horaires détaillés ; les décisions ci-dessous remplacent les anciennes répartitions. Les deux séances sont encore non jouées.
+Partie 1 : Grande Loge (arrivée des Chasseurs et des Chouchous, Veska kitsune désagréable avec Tsuyi, Galahen parle à Tareth) ; Corvan conduit les PJ auprès d’Ambrus et apprend la suspension avec eux. Ambrus accompagne les PJ au poste et parle à Asilia pendant que Valsombre donne les ordres. Corvan reste à la Loge. Ambrus rappelle que les Éclaireurs sont disponibles, notamment Corvan et les chefs de faction. Aucune intervention systématique des chefs pendant les incidents.
 
-**Partie 1 — 1er au 11 Kuthona, 19 h–23 h**
+Le lendemain : réunion de Blune (architecture et infrastructures), Wakeiwa (inventions et machines), Ama Uomi (accueil, délégations, spectacles). Wakeiwa a conçu le Ratisseur pour déblayer l’Étreinte du Tyran, reconnaît une disparition anormale et dissimule sa connaissance des protéens asservis ; pas de tri de souvenirs. La fiche d’Asilia (humaine, capitaine de la Gardétoile, rôdeuse 12), de Valsombre (humain, enquêteur vétéran N14, chauve, cicatrices, méfiant) et d’Ambrus (humain) est enrichie dans le conducteur. Deux variantes de Lavarsus restent au choix.
 
-| Heure | Séquence |
-|---|---|
-| 19 h–19 h 30 | Grande Loge : Chasseurs de l'Étoile, équipe concurrente des « chouchous », Corvan et Ambrus. |
-| 19 h 30–20 h | Arrestation de Lavarsus ; courte enquête sur l’ordre de déplacement ; comité, délégations, Wakeiwa et Nesret. |
-| 20 h–20 h 45 | Jours 1–5 : incidents de sûreté et d'organisation. |
-| 20 h 45–21 h 10 | Aide aux Merveilles Vagabondes : maintenir leur candidature. |
-| 21 h 10–21 h 35 | Jours 6–10 : autres patrouilles et préparatifs. |
-| 21 h 35–22 h 45 | 11 Kuthona : retour, embarquement, combat, secours, miroirs et deux couplages du Ratisseur. |
-| 22 h 45–23 h | Le Retour à l'Ancrage : rituel de stabilisation, bilan, signe du Maître Gris. |
+Patrouilles : 2d10 ; numéro déjà joué = action libre sans relance. La démonstration des Merveilles peut remplacer discrètement un tirage inédit ; conserver le numéro non joué. Les 19 incidents sont réécrits avec le lieu, les personnes, la cause et des solutions, identiques dans les deux préparations. Les journaux sont L’Étoile de la semaine et Les Yeux d’Absalom (journal à scandales de Vancaskerkin). Aucun rendez-vous imposé avec Nesret en partie 1.
 
-**Partie 2 — 12 au 21 Kuthona, 19 h–23 h**
+### Réserve d’incidents (titres actifs)
 
-| Heure | Séquence |
-|---|---|
-| 19 h–19 h 15 | Reporter les vrais résultats et affecter les gardes. |
-| 19 h 15–19 h 45 | Incidents restants et sélection du spectacle, si elle n'a pas déjà été décidée. |
-| 19 h 45–20 h 40 | 16 Kuthona : grand spectacle et attaque alchimique des Noirs Doigts. |
-| 20 h 40–21 h 05 | Derniers incidents, clôture de Shelyn, absence du dignitaire osirien. |
-| 21 h 05–21 h 40 | Palais des rêves : donjon express et preuves du meurtre accompli. |
-| 21 h 40–22 h 40 | Pratchett et les quatre faveurs aléatoires de Norgorber ; ombres facultatives. |
-| 22 h 40–23 h | Enquête conclue selon les preuves, réhabilitation éventuelle, deuil et clôture. |
+- 02 — Étang Neigivre — les mains du lac
+- 03 — Labyrinthe de l’effroi — une haie impossible
+- 04 — Hall des Nations — un scandale diplomatique
+- 05 — Camp d’Esker — des contrats inquiétants
+- 06 — Hall des Nations — l’invention disputée
+- 07 — Une arrestation injustifiée
+- 08 — La Chèvre Engraissée — les paris truqués
+- 09 — Parterre d’argent — les pickpockets
+- 10 — Pagode Libellule — l’enfant perdu
+- 11 — Étang Neigivre — le Canard pourpre
+- 12 — Un visiteur porté disparu
+- 13 — La presse s’empare de l’affaire Lavarsus
+- 14 — Rue Radieuse — commerçants en colère
+- 15 — Coupole martiale — un souvenir trop réel
+- 16 — Lac vivant — les feux de Beckabee
+- 17 — Parc à bestiaux — une bête en liberté
+- 18 — Hall des Nations — les ombres s’échappent
+- 19 — Parade Radieuse — le char en flammes
+- 20 — Château de corail — le sas se fissure
 
-### Rencontre des deux équipes
-
-Chasseurs : Sheila Heidmarch, Aelyra, Galahen, Rovan Dheris, Veska Ornel. Rivalité : Caelan Voss, Sivri Nymm, Tareth Olan, Lyssara Vel, aspirants choisis par Elysye ([fiche de l'équipe rivale](../univers/Equipe-rivale.md)). Ne pas supposer la présence physique d'Elysye. Les rivaux ne sont pas des antagonistes du rite ni une équipe condamnée à échouer. Corvan Keris et Ambrus Valsin introduisent les aspirants et leurs affectations. Corvan les envoie en mission et reste disponible à leur demande ; il ne revient pas spontanément dans les événements, les secours ou l’enquête. Asilia de Gyr confie le dispositif de sûreté à Valsombre (niveau canonique 14), sans effacer l'autorité habituelle de Lavarsus dans la continuité.
-
-### Réserve d'incidents et organisation
-
-Dix-neuf fiches identiques dans les deux conducteurs (2d10 additionnés, sommes 2 à 20). Si le numéro a déjà été traité, y compris par la garde, action libre sans relance. Les deux fausses disparitions sont réunies en deux variantes d’une seule fiche. Les scènes principales ne dépendent pas du tirage. Les résultats centraux sont courants ; les bas extrêmes sont insolites, les hauts extrêmes dangereux. Numéros à reporter entre séances.
-
-| 2d10 | Événement |
-| --- | --- |
-| 2 | Bras de Neigivre — procession des souvenirs |
-| 3 | Labyrinthe de l’effroi — passage impossible |
-| 4 | Scandale diplomatique |
-| 5 | Camp d’Esker |
-| 6 | Querelle des délégations |
-| 7 | Erreur de la Gardétoile |
-| 8 | Paris clandestins |
-| 9 | Voleurs du Parterre d’argent |
-| 10 | Enfant perdu |
-| 11 | Le Canard pourpre |
-| 12 | Disparition signalée (deux variantes) |
-| 13 | Affaire Lavarsus |
-| 14 | Colère des commerçants |
-| 15 | Coupole martiale |
-| 16 | Feux de Beckabee |
-| 17 | Bête en liberté |
-| 18 | Magie incontrôlée |
-| 19 | Char en flammes — parade menacée |
-| 20 | Château de corail — effondrement imminent |
-
-Les six responsables de faction sont disponibles selon la situation : Fola Barun (Alliance des Émissaires), Calisro Benarry (Chasseurs d’Horizons), Gorm Greathammer (Grandes Archives), Eando Kline (Sceau Vigilant), Urwal (Roue Verdoyante, animaux et milieux naturels), Galahen (Serment Radieux, déjà présent avec les Chasseurs de l’Étoile). Leur aide ne remplace pas les PJ. Voir [Société des Éclaireurs](../univers/Societe-des-Eclaireurs.md).
-
-Sécurité, confiance de Valsombre, réputation organisation et popularité des deux cirques, jauges 0–10 : départs indicatifs 5/3/3/3/5. Ne pas remplacer les résultats réels. Délégations et détails des litiges : ajouts MJ. Conducteurs : index rapide, paragraphes distincts, références réunies en fin de séance.
+Partie 2 : deux nouvelles démonstrations successives, choix du meilleur cirque pour la finale, dilemme du poison (protéger les Merveilles ou maintenir leur chance de gagner), spectacle puis disparition de Nesret et Palais des rêves.
 
 ## Ratisseur de tombes — canon utile
 
@@ -280,30 +250,9 @@ Lavarsus est :
 Toute future préparation doit utiliser **elle / la lieutenant Lavarsus** et ne pas recréer le second officier fusionné.
 
 
-## Adaptation du Ratisseur et intervention de la Société — 27 novembre 2026
+## Ratisseur — parcours actif révisé (28 novembre, soir)
 
-Le but initial de Wakeiwa Atikak est de démontrer au Festival que l'engin, protégé contre la magie instable par ses systèmes planaires, permettra de réhabiliter l'**Étreinte du Tyran**, zone ravagée par l'attaque de 4719. Il s'agit d'une adaptation de la mission canonique d'excavation de cette fosse commune. Pratchett le trafique ; son retour le 11 Kuthona déchaîne une tempête planaire et des manifestations de plusieurs plans. Les PJ sont à proximité, entrent avant le verrouillage, et sont les seuls à pouvoir agir rapidement sur les couplages. Les vétérans à l'extérieur contiennent la tempête, protègent les civils, et pourront intervenir dans le cœur après stabilisation des accès. Fola Barun assure la liaison mentale empathique (pouvoir maison, pas canon attesté) et transmet les indications de Wakeiwa. Eando Kline dirige le confinement ; Ambrus coordonne ; la Gardétoile, Gorm Greathammer, Calisro Benarry et Urwal assurent secours et soutien. Sheila Heidmarch, Aelyra, Galahen, Rovan Dheris et Veska Ornel forment les Chasseurs de l'Étoile. Galahen est le nom définitif du champion et dirigeant du Serment Radieux dans notre continuité ; la fiche PNJ existante a été renommée sans changer son identifiant. Hestriviniaas (ké'ktar niveau 22 dans le canon) ne doit pas être un adversaire direct des aspirants. Les PJ neutralisent la transmission et les distorsions, stabilisent les ancrages et ouvrent l'accès aux vétérans ; arrêt et libération peuvent être contrôlés. Préférer confinement et retour au Maelström à un combat obligatoire contre les captifs.
-
-## État des conducteurs — 28 novembre 2026
-
-Enregistrement et relecture API confirmés, avec remplacement des modèles des deux modules existants, sans création de doublon ni modification des cinq missions jouées. Aucun événement des deux séances n'est marqué accompli.
-
-- [Partie 1](https://l7r.fr/pf2-mj/session-preparations?preparationId=f0e9ce7b-41d5-4195-bb2c-3a9bd779792b) : révision 9, sept étapes, 81 blocs, 43 537 caractères de contenu.
-- [Partie 2](https://l7r.fr/pf2-mj/session-preparations?preparationId=256ff036-d1bd-4b6a-830a-0efb2f558f5d) : révision 7, sept étapes, 68 blocs, 50 366 caractères de contenu.
-- Modèles `festival-partie-1` et `festival-partie-2` du scénario `agents-of-edgewatch-radiant-festival` synchronisés ; réserve commune de dix-neuf fiches contrôlée (2d10). Aucune séance Discord liée. Sauvegarde avant réécriture : `/home/valou/services/_sauvegardes/PF2/agents-absalom/festival-reorganisation-20261128-093642.json`.
-- La [PR technique #60](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/60) a fourni les blocs compteurs typés. Publication réelle dans le chat Foundry à tester ; ne pas confondre les compteurs SQLite avec la pression du Toolkit.
-
-## Ratisseur — conducteur révisé de Partie 1
-
-Tome 6, *L'excavateur fou*, pagination imprimée pp. 136–149, notamment p. 137 pour le rôle de Wakeiwa et le tri des souvenirs, p. 139 pour A2, p. 140 pour le plan, pp. 141–142 pour A5/Kaeron, pp. 143–145 pour les couplages et le noyau. Les descriptions de la préparation sont réécrites pour la table, pas des citations intégrales.
-
-- Le premier jour, Wakeiwa peut expliquer l'origine de l'excavateur, sa mission pour l'Étreinte du Tyran, les tapis de tri, l'utilisation des protéens par Blune, l'espace déformé, les conditions de sécurité et les deux couplages. Elle croyait à un accord de service dans cette proposition : sa responsabilité morale reste à confirmer par le MJ. Blune et Ama Uomi font partie des interlocuteurs rencontrés.
-- Retour le 11 au Parterre d'argent ; le dispositif occulte de Pratchett lance la machine sans pilote. Accès par la porte avant verrouillage, ou A1, glissière canonique longue de 18 m et débouchant à 9 m du sol ; accès adapté à la table. Les PJ peuvent utiliser cordes, échelles, entraide et magie réellement disponible.
-- A2 : premier combat adapté, deux éclats d'imentesh N1 et un danger de convoyeur N0 (80 XP pour quatre PJ N2), sauvetage d'un technicien. Les vrais imenteshs ne sont pas abaissés arbitrairement : ce sont des manifestations maison. A3 : tri et indices, pas de pillage des souvenirs des morts. A4/A5 : palier, refuge et Kaeron possédée par le pélagastr Murmure-Dans-l'Éther ; négociation et secours.
-- A6 : plaque étrangère du rappel, choix du cap, liaison empathique de Fola Barun (pouvoir maison) et grands miroirs vers la tempête extérieure ; scènes d'entités planaires, rues menacées, vétérans à l'œuvre et vision non interactive du siège de 1619. Les PJ restent indispensables à l'intérieur. Hestriviniaas N22 et les vrais imenteshs ne sont jamais des adversaires directs imposés.
-- A7 : mini-jeu interactif du Toolkit, six mécanismes. Viser environ 10–20 minutes réelles ; secours par décision MJ/solution adaptée si le temps manque. A8 : trois valves, séparation de transmission, libération graduelle du chœur préférée à l'arrêt brutal ; conséquence de gravité et risque adaptés. A9 : noyau, ancrages, levier et préparation du rituel, **pas de deuxième combat obligatoire** ; les vétérans contiennent les grands protéens et n'exécutent pas le rituel à la place des PJ.
-- Catastrophe 0–6 : jauge narrative distincte de la pression, dégâts cumulés, pas de points de vie. Degré Maître Gris 0 si 0–2, 1 si 3–4, 2 si 5–6. Le vol est acquis. Le signe sous la plaque A6 est un indice garanti après l'arrêt ou plus tôt si découvert ; Religion ou spécialiste pour l'interpréter. Pas d'identification directe de Pratchett.
-- Trois illustrations extraites des PDF privés et réellement importées via l'API de portraits : Éclat d'imentesh `prep-agents-absalom-imentesh.webp`, Kaeron/Murmure `prep-agents-absalom-murmure.webp`, Hestriviniaas `prep-agents-absalom-keketar.webp` (vol. 2, pages PDF 141, 143, 148). Elles sont liées aux blocs de personnages temporaires de la préparation, pas à de nouveaux Actors Foundry.
+Le 11 Kuthona, les PJ sont proches de la machine quand elle revient, écrase des étals et repart. Ils s’arriment au flanc, ouvrent la porte, peuvent utiliser corde, échelle, toit, magie ou glissière ; un échec ne bloque pas l’entrée. Intérieur immense, couloirs et miroirs donnant sur le Festival, ciel sombre et manifestations. Premier combat : un petit protéen furieux (profil maison N2 indicatif). La garde et les Éclaireurs contiennent les créatures dehors et demandent aux PJ de gérer l’intérieur. Pas de sauvetage du technicien, refuge Kaeron/Murmure ni tri de souvenirs. La plaque étrangère porte le symbole du Maître Gris. L’épreuve coopérative des six mécanismes est inchangée ; la rose a cinq accords. À la résolution, la machine s’arrête et le noyau s’ouvre. Le rituel suit directement, sans deuxième défi de valves obligatoire. Second combat : un protéen plus puissant jaillit du dernier conduit (profil N4 indicatif pour quatre PJ N2), puis bilan. Le DD du rituel dépend de la pression finale. Aucune destruction générale imposée. Les deux Actors et leur placement restent à préparer.
 
 ### Épreuve coopérative du couplage A7 — état de référence au 28 novembre 2026
 
@@ -338,18 +287,9 @@ Voir [Rituals](https://pathdb.net/rules/rituals) (règles de jeu). Durée normal
 
 Les participants secondaires font leurs tests avant le principal : réussite critique +2 de circonstance ; réussite aucun modificateur ; échec −4 de circonstance ; échec critique −4 de circonstance et degré du test principal abaissé d'un cran. Les bonus ou malus de circonstance identiques ne s'additionnent pas ; respecter les degrés du résultat. Les effets de fortune/infortune ne s'appliquent pas aux tests de rituel. Puis test principal, résolution selon le degré du rituel.
 
-### Adaptation proposée et enregistrée dans le conducteur
+### Adaptation active
 
-Rituel maison rang 1, durée réduite à dix minutes fictionnelles grâce aux ancrages déjà en place, instructions de Wakeiwa transmises par Fola, pas de coût supplémentaire ni d'apprentissage préalable imposé dans cette situation. Principal Arcanes ou Occultisme ; trois postes secondaires : Artisanat, Religion, Athlétisme. Adapter postes au groupe réel et compétences disponibles. DD secondaires 16.
-
-Proposition de DD principal selon pression de fin d'A7 : 0–24 % DD16 ; 25–49 % DD18 ; 50–99 % DD21 ; 100 % et plus DD26. Ce dernier seuil est sévère, à valider. Variante plus simple : DD18 fixe, ou plafonner à 21. Ne pas additionner les modificateurs par maison à ceux des règles PF2. L'ancienne idée de modificateurs secondaires +2/+1/−1/−2 est mise de côté en faveur de la règle officielle. Le rituel n'est pas un test d'Arcanes unique détaché des autres PJ.
-
-- **Critique :** stabilisation exceptionnelle, noyau préservé, captifs libérés en sécurité.
-- **Réussite :** arrêt contrôlé, libération et réparation ordinaire.
-- **Échec :** arrêt possible mais réparation importante et catastrophe +1.
-- **Échec critique :** arrêt d'urgence, catastrophe +2, dégâts au noyau ; pas de mort obligatoire des captifs ou des PJ. Jauge toujours bornée à 6.
-
-Le succès des agents à l'intérieur débloque l'accès des vétérans ; Fola transmet, les Chasseurs contiennent, les PJ font réellement le rituel. Ne pas compter une victoire de PNJ comme leur réussite.
+Rituel d’urgence rang 1, cristaux et ancrages déjà présents. Secondaires Artisanat, Religion et Athlétisme DD16 ; principal Arcanes ou Occultisme, DD16 à moins de 25 %, DD18 de 25 à 49 %, DD21 de 50 à 99 %, DD26 à 100 % ou davantage (dernier seuil à confirmer). Résultats : critique, libération et noyau réparable ; réussite, arrêt et réparations importantes ; échec, décharge et dégâts au noyau ; échec critique, noyau sacrifié. Le second protéen surgit avant la fermeture complète de la brèche, quel que soit le résultat.
 
 ## Partie 2 — Nesret, Palais des rêves et ascension
 
@@ -404,3 +344,5 @@ Mise à jour du soir : préparations et modèles synchronisés (P1 révision 12,
 Dernière décision du 28 novembre : poison remplacé par Nauséeux (nom vérifié dans pf2-fr) et groupe de quatre confirmé. Partie 2 révision 11 et modèle synchronisé. Macro actualisée avec quatre portraits, renard d’Éos confirmé.
 
 Confirmation MJ : Éos voit le vieux renard ; Eryn sa grand-mère astrologue. Les quatre apparences sont définitives pour cette préparation (partie 2 révision 12).
+
+Révision de relecture du soir : partie 1 et partie 2 révision 13, modèles synchronisés. Sauvegarde `festival-partie1-relecture-20261128-191602.json`. Statuts de checklist inchangés ; tâches restantes actualisées. Les anciennes propositions retirées du conducteur restent en historique Git et sauvegarde, non à jouer.
