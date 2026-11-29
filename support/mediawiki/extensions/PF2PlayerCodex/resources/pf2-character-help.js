@@ -1,8 +1,8 @@
 (function () {
     'use strict';
     var fields = [
-        ['howToPlay', 'Comment le jouer', 1700],
-        ['nextLevel', 'Faire son prochain niveau', 1700],
+        ['howToPlay', 'Comment le jouer', 16000],
+        ['nextLevel', 'Faire son prochain niveau', 16000],
         ['progression', 'Comment progresser', 16000]
     ];
     var api = function () { return new mw.Api(); };
