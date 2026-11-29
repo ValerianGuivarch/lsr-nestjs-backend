@@ -33,3 +33,35 @@ export function selectHelpDiscordSection(
     content: help.howToPlay.trim() || 'Le guide de jeu de ce personnage reste à préparer avec le MJ.',
     needsLevelUp: false }
 }
+
+/** Split private character help at natural paragraph boundaries, without discarding text.
+ * Each returned message fits Discord's 2,000-character message limit.
+ * The first message contains the Foundry level context; continuations remain labelled.
+ */
+export function splitCharacterHelpDiscordMessages(
+  displayName: string, sectionTitle: string, levelNote: string, content: string,
+): string[] {
+  const maxLength = 2_000
+  const firstHeader = '**' + displayName + ' — ' + sectionTitle + '**\n_' + levelNote + '_\n\n'
+  const continuationHeader = '**' + displayName + ' — ' + sectionTitle + ' (suite)**\n\n'
+  const messages: string[] = []
+  let remaining = content.trim()
+  while (remaining.length) {
+    const header = messages.length ? continuationHeader : firstHeader
+    const space = maxLength - header.length
+    if (space <= 0) throw new Error('Titre d’aide trop long pour Discord.')
+    if (remaining.length <= space) {
+      messages.push(header + remaining)
+      break
+    }
+    // Prefer complete paragraphs, then lines, then words; a long paragraph
+    // is still delivered in full instead of being truncated.
+    let cut = remaining.lastIndexOf('\n\n', space)
+    if (cut < space / 3) cut = remaining.lastIndexOf('\n', space)
+    if (cut < space / 3) cut = remaining.lastIndexOf(' ', space)
+    if (cut < space / 3) cut = space
+    messages.push(header + remaining.slice(0, cut).trimEnd())
+    remaining = remaining.slice(cut).trimStart()
+  }
+  return messages
+}
