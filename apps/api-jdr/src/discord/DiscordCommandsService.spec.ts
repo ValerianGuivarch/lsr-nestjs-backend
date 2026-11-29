@@ -96,6 +96,38 @@ describe('DiscordCommandsService', () => {
     expect(update.mock.calls.at(-1)![0].content).toContain('Choisir des dons')
   })
 
+  it('sends the entire six-orientation Zab guide as multiple ephemeral messages', async () => {
+    const discordId = '399621722158137346'
+    const guide = Array.from({ length: 6 }, (_, i) =>
+      '## Orientation ' + (i + 1) + '\n\n' + ('Dons des niveaux 4, 10, 14 et 20. '.repeat(32))
+    ).join('\n\n')
+    const codex = {
+      discordCharacterHelps: jest.fn().mockResolvedValue([
+        { npcId: 'npc_pj_zab', displayName: 'Zab' },
+      ]),
+      discordCharacterHelp: jest.fn().mockResolvedValue({
+        npcId: 'npc_pj_zab', displayName: 'Zab', currentLevel: 3,
+        theoreticalLevel: 3, pendingLevelUp: false, levelToComplete: null,
+        howToPlay: guide, nextLevel: guide, nextLevelFor: 4,
+      }),
+    }
+    const service = new DiscordCommandsService({} as never, {} as never, codex as never)
+    const update = jest.fn().mockResolvedValue(undefined)
+    const followUp = jest.fn().mockResolvedValue(undefined)
+    await service.handleComponent({
+      customId: 'pf2-character-help:' + discordId, user: { id: discordId },
+      values: ['npc_pj_zab'], update, followUp,
+    } as never)
+    const delivered = [update.mock.calls[0][0].content,
+      ...followUp.mock.calls.map(call => call[0].content)] as string[]
+    expect(delivered.length).toBeGreaterThan(1)
+    expect(delivered.every(content => content.length <= 2000)).toBe(true)
+    expect(delivered[0]).toContain('Niveau Foundry 3 / acquis 3')
+    expect(delivered.join('\n')).toContain('Orientation 6')
+    expect(followUp.mock.calls.every(call => call[0].ephemeral === true)).toBe(true)
+    expect(update.mock.calls[0][0].components).toEqual([])
+  })
+
   it('registers an emoji argument and routes the icon-changing slash command to the quest service', async () => {
     const pilot = { changeQuestIconCommand: jest.fn().mockResolvedValue(undefined) }
     const service = new DiscordCommandsService({} as never, {} as never, undefined, undefined, undefined, undefined, undefined, pilot as never)
