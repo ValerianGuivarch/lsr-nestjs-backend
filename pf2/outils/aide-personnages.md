@@ -19,8 +19,8 @@ Ces orientations ne sont **pas** des dons déjà choisis ou appliqués.
 
 Source de vérité éditable : **SQLite**, table **pf2_player_character_help**, clé NPC, migration **060-player-character-help**.
 
-1. **Comment le jouer** : résumé opérationnel de ce que le personnage sait faire à son niveau actuel, utilisable immédiatement en séance. **Maximum 1 700 caractères**. C'est le texte normalement affiché par Discord /aide.
-2. **Faire son prochain niveau** : décisions concrètes à prendre pour le **niveau cible** enregistré (2 à 20), avec leurs alternatives et prérequis. **Maximum 1 700 caractères**. Discord affiche cette section si un passage de niveau est dû **ou si le MJ a indiqué un niveau déjà affiché sur Foundry mais dont les choix ne sont pas terminés**. Le guide doit correspondre exactement au niveau à faire ; sinon un avertissement signale qu'il reste à le préparer.
+1. **Comment le jouer** : résumé opérationnel de ce que le personnage sait faire à son niveau actuel, utilisable immédiatement en séance. **Maximum 16 000 caractères**. C'est le texte normalement affiché par Discord /aide, en plusieurs messages privés si nécessaire.
+2. **Faire son prochain niveau** : décisions concrètes à prendre pour le **niveau cible** enregistré (2 à 20), avec leurs alternatives et prérequis. **Maximum 16 000 caractères**. Discord affiche cette section si un passage de niveau est dû **ou si le MJ a indiqué un niveau déjà affiché sur Foundry mais dont les choix ne sont pas terminés**. Le guide doit correspondre exactement au niveau à faire ; sinon un avertissement signale qu'il reste à le préparer.
 3. **Comment progresser** : vision du build à moyen et long terme, rôles, personnalité, décisions actées et alternatives futures, **maximum 16 000 caractères**. Consultable dans le Wiki, pas envoyé dans Discord.
 
 L'onglet **Aide** du Wiki, dans **Mes personnages**, contient les trois sections. L'admin Wiki peut lire et modifier ; le propriétaire du personnage peut lire. Le contrôle des droits est vérifié côté serveur.
@@ -34,7 +34,7 @@ L'onglet **Aide** du Wiki, dans **Mes personnages**, contient les trois sections
 - **Cas confirmé par le MJ le 25 novembre 2026 : Pépin est affiché niveau 4, mais ses choix de niveau 4 restent à effectuer.** Migration 061-player-help-unfinished-level : unfinished_level=4 et next_level_for=4 si la cible n'avait pas déjà été définie. Le texte des choix reste à rédiger avec le MJ ; aucune modification de l'Actor n'est faite.
 - Une fois les choix appliqués dans Foundry, **le MJ doit vider le champ Niveau à terminer** depuis l'onglet Aide. Un ancien marqueur ne prime pas sur un Actor Foundry ayant déjà changé de niveau : ne jamais servir le texte d'un niveau périmé.
 - Si la dernière synchronisation est indisponible et qu'aucun état manuel n'est connu, ne pas supposer qu'un niveau est à faire. Lorsqu'un niveau est réellement à terminer, Discord présente le guide pour ce niveau s'il est rédigé ; sinon il indique explicitement que le contenu reste à préparer. Dans les autres cas, Discord affiche **Comment le jouer**.
-- Aucun contenu n'est publié dans le salon, aucune mention Discord n'est utilisée. Un message Discord ne dépasse jamais 2 000 caractères.
+- Aucun contenu n'est publié dans le salon, aucune mention Discord n'est utilisée. Chaque message Discord ne dépasse jamais 2 000 caractères ; les textes longs sont découpés en plusieurs messages privés sans troncature, en privilégiant les paragraphes.
 
 ## Mise à jour dans une discussion ultérieure
 
