@@ -536,7 +536,8 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
       else if (Number.isInteger(value) && (value as number) >= 2 && (value as number) <= 20) stored = value as number
       else throw new BadRequestException('Le niveau cible doit être compris entre 2 et 20.')
     } else {
-      const max = field === 'progression' ? 16000 : 1700
+      // All three editable texts can be delivered by Discord in multiple private messages.
+      const max = 16000
       if (typeof value !== 'string' || value.length > max) {
         throw new BadRequestException('La section est limitée à ' + max + ' caractères.')
       }
