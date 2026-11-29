@@ -159,3 +159,7 @@ Les Merveilles du quotidien : Hesper et Meitas Jaxis, Gidarron Elbus, Tahala Roa
 Ménagerie : Madame Dusklight, Daring Danika, Viktor Volkano et Jellico Bounce-Bounce, quatre fiches existantes.
 
 Sources : tome 1, pp. 7–12 (artistes, Axel, Kanbali, Hod, Bardolph), p. 17 (Merveilles du quotidien). Les portraits existants ont été conservés ; portraits absents et Actors Foundry restent à préparer. Les deux modules du Festival Radieux ont été mis à jour dans les préparations et modèles indépendamment pour préserver les retouches du MJ (révision 14 des préparations). Sauvegarde privée `cirques-factions-20261129-114848.json`.
+
+### Distribution active simplifiée — décision MJ du 29 novembre
+
+Le Professeur, Axel, Mordaine (rousse bouclée), Ilia (apparence tianaise, avec Monsieur Chatouille, grand boa constricteur), Bardolph (ours au petit chapeau), Doran et **Hiro** Kanbali (portrait commun), Barnabé Pompom (clown, nom proposé). Myron demeure membre historique décédé. Hod, Hesper, Meitas, Gidarron, Tahala et Cubby sont retirés de la faction et de la distribution active ; leurs fiches globales et références historiques sont conservées. Les deux frères et le boa conservent leurs fiches permanentes, mais ne sont pas présentés séparément. Ménagerie Céleste inchangée. Portraits générés à importer dans les assets Foundry.
