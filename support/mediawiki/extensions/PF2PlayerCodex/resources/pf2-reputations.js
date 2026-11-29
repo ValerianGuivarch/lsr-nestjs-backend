@@ -6,6 +6,7 @@
  const button=(label,fn,cls)=>{const b=el('button',label,cls||'pf2-rep-button');b.type='button';b.onclick=fn;return b};
  const label=(v)=>v>=30?'Révéré':v>=15?'Admiré':v>=5?'Apprécié':v<=-30?'Pourchassé':v<=-15?'Détesté':v<=-5?'Méprisé':'Neutre';
  const clamp=v=>Math.max(-50,Math.min(50,v));
+ const difficulty=dc=>({15:'Courant',20:'Spécialisé',25:'Difficile',30:'Très fermé'})[dc]||'Courant';
  const signed=v=>(v>0?'+':'')+v;
  function scoreOf(r){return selected==='group'?r.score:clamp(r.score+(Number(r.modifiers?.[selected])||0))}
  function currentCharacter(){return characters.find(c=>c.npcId===selected)}
@@ -77,6 +78,14 @@
    if(modifier!==current)action({operation:'modifier',id:r.id,character:selected,modifier});
   }
  }
+ function editDifficulty(r){
+  const choices='15 = Courant\n20 = Spécialisé\n25 = Difficile\n30 = Très fermé';
+  const input=prompt('Difficulté pour '+r.name+' :\n'+choices,String(r.difficultyDc||15));
+  if(input===null)return;
+  const dc=Number(input);
+  if(![15,20,25,30].includes(dc)){mw.notify('Choisir 15, 20, 25 ou 30.',{type:'error'});return;}
+  if(dc!==r.difficultyDc)void action({operation:'difficulty',id:r.id,difficulty:dc});
+ }
  function move(r){const options=groups.map(g=>g.id+' : '+g.name).join('\n');
   const raw=prompt('Déplacer '+r.name+' vers quel groupe ?\n'+options,String(r.group_id));
   if(raw===null)return;const id=Number(raw);
@@ -90,7 +99,7 @@
   root.replaceChildren();root.className='pf2-reputation-board';
   const head=el('div',null,'pf2-reputation-heading');
   head.append(el('h2','Réputations des aventuriers'));
-  head.append(el('p','Réputation collective et écarts personnels (−50 à +50). Les valeurs personnelles ne modifient pas la réputation du groupe.'));
+  head.append(el('p','Réputation collective et écarts personnels (−50 à +50). Les valeurs personnelles ne modifient pas la réputation du groupe. La difficulté (DD 15 à 30) indique la facilité de démarcher cette faction, pas sa réputation.'));
   const controls=el('div',null,'pf2-rep-viewer');
   const viewerLabel=el('label','Afficher la réputation de : ');const select=el('select');
   [{npcId:'group',displayName:'Groupe'},...characters].forEach(c=>{const opt=el('option',c.displayName);opt.value=c.npcId;select.append(opt)});
@@ -113,7 +122,7 @@
    for(const r of g.entries){
     if(!canEdit&&!r.visible)continue;
     const score=scoreOf(r);const card=el('article',null,'pf2-rep-card'+(r.visible?'':' pf2-rep-concealed'));
-    const row=el('div',null,'pf2-rep-line');row.append(el('strong',r.name));
+    const row=el('div',null,'pf2-rep-line');row.append(el('strong',r.name),el('small',difficulty(r.difficultyDc)+' (DD '+(r.difficultyDc||15)+')'));
     if(canEdit)row.append(button(r.visible?'Visible':'Masquée',()=>toggleVisibility('reputation',r),'pf2-rep-button pf2-rep-visibility'+(r.visible?'':' pf2-rep-hidden')));
     row.append(el('span',signed(score),'pf2-rep-score '+(score>=5?'positive':score<=-5?'negative':'neutral')));card.append(row);
     const meter=el('div',null,'pf2-rep-track');
@@ -136,6 +145,7 @@
     const foot=el('div',null,'pf2-rep-footer');
     foot.append(el('small',label(score)+(selected==='group'?'':' · Groupe '+signed(r.score)+' · Écart '+signed(Number(r.modifiers?.[selected])||0))));
     if(canEdit){const tools=el('div',null,'pf2-rep-actions');
+     tools.append(button('Difficulté',()=>editDifficulty(r),'pf2-rep-button pf2-rep-edit'));
      tools.append(button('−5',()=>shift(r,-5)),button('−1',()=>shift(r,-1)),button('+1',()=>shift(r,1)),button('+5',()=>shift(r,5)));
      tools.append(button('Modifier le groupe',()=>editGroupScore(r),'pf2-rep-button pf2-rep-edit'));
      if(selected!=='group')tools.append(button('Modifier '+currentCharacter().displayName,()=>editPersonalScore(r),'pf2-rep-button pf2-rep-edit pf2-rep-edit-personal'));
