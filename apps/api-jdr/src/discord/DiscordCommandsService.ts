@@ -5,7 +5,7 @@ import { ActionRowBuilder, AutocompleteInteraction, ButtonBuilder, ButtonInterac
 import { FoundryRelayService } from '../foundry/FoundryRelayService'
 import { DiscordQuestRecapPart, Pf2PersistenceService } from '../pf2-storage/Pf2PersistenceService'
 import { PlayerCodexService } from '../pf2-mj/PlayerCodexService'
-import { selectHelpDiscordSection } from '../pf2-mj/PlayerCharacterHelp'
+import { selectHelpDiscordSection, splitCharacterHelpDiscordMessages } from '../pf2-mj/PlayerCharacterHelp'
 import { MediaWikiClientService } from '../pf2-mj/MediaWikiClientService'
 import { DiscordResumeSync, DiscordService } from './DiscordService'
 import { DiscordQuestPilotService } from './DiscordQuestPilotService'
@@ -341,24 +341,28 @@ export class DiscordCommandsService {
       await interaction.reply({ content: 'Personnage non autorisé. Relance /aide.', ephemeral: true })
       return
     }
-    const texts: string[] = []
+    const messages: string[] = []
     for (const npcId of selected) {
       const help = await this.playerCodex.discordCharacterHelp(interaction.user.id, npcId)
       const section = selectHelpDiscordSection(help, help)
       const levelNote = help.currentLevel !== null && help.theoreticalLevel !== null
         ? 'Niveau Foundry ' + help.currentLevel + ' / acquis ' + help.theoreticalLevel
         : 'Niveau Foundry indisponible : vérifier la synchronisation'
-      const text = '**' + help.displayName + ' — ' + section.title + '**\n'
-        + '_' + levelNote + '_\n\n' + section.content
-      texts.push(text.length <= 2000 ? text : text.slice(0, 1990) + '…')
+      messages.push(...splitCharacterHelpDiscordMessages(
+        help.displayName, section.title, levelNote, section.content,
+      ))
     }
-    if (texts.length === 1) {
-      await interaction.update({ content: texts[0], components: [], allowedMentions: { parse: [] } })
+    // Update the private selection first, then send any additional pages privately.
+    if (selected.length === 1) {
+      await interaction.update({ content: messages[0], components: [], allowedMentions: { parse: [] } })
+      for (const message of messages.slice(1)) {
+        await interaction.followUp({ content: message, ephemeral: true, allowedMentions: { parse: [] } })
+      }
     } else {
-      await interaction.update({ content: 'Aides privées pour ' + texts.length + ' personnages :',
+      await interaction.update({ content: 'Aides privées pour ' + selected.length + ' personnages :',
         components: [], allowedMentions: { parse: [] } })
-      for (const text of texts) {
-        await interaction.followUp({ content: text, ephemeral: true, allowedMentions: { parse: [] } })
+      for (const message of messages) {
+        await interaction.followUp({ content: message, ephemeral: true, allowedMentions: { parse: [] } })
       }
     }
   }
