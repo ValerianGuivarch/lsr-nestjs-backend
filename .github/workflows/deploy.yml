@@ -119,8 +119,13 @@ jobs:
                exit 0; \
              fi; \
              if ! git diff --quiet || ! git diff --cached --quiet; then \
-               echo '[deploy] dedicated checkout contains tracked local changes' >&2; \
-               exit 1; \
+               echo '[deploy] preserving local tracked changes in git stash before checkout'; \
+               git stash push -m deploy-auto-backup-${GITHUB_SHA}; \
+               if ! git diff --quiet || ! git diff --cached --quiet; then \
+                 echo '[deploy] unable to preserve tracked local changes' >&2; \
+                 exit 1; \
+               fi; \
+               git stash list -1; \
              fi; \
              git checkout --quiet --detach '${GITHUB_SHA}'; \
              docker login ghcr.io -u '$GHCR_USER' --password-stdin >/dev/null; \
