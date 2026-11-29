@@ -10,6 +10,9 @@ Les règles mécaniques utilisées en jeu doivent être confirmées avec les sou
 
 **Aide-mémoire PF2e Remaster :** [rubrique « Règles » et suivi éditorial](pf2/aides/Aide-memoire-regles.md). Le contenu opérationnel vit dans SQLite ; le Markdown conserve décisions et historique.
 
+
+**Génération de portraits PF2 :** [guide visuel « Générer portrait »](pf2/aides/Générer%20portrait.md) — convention artistique et référence des six portraits Pathfinder fournis par le MJ.
+
 ## Ressources MJ externes
 
 La bibliothèque métier **Ressources** de PF2-MJ sert à conserver des contenus externes ou génériques réutilisables sans les transformer en scénarios du catalogue. Les données complètes vivent dans SQLite ; ce document ne doit conserver que les sources, méthodes et conventions utiles.
