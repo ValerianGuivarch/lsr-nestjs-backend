@@ -1,4 +1,4 @@
-import { selectHelpDiscordSection } from './PlayerCharacterHelp'
+import { selectHelpDiscordSection, splitCharacterHelpDiscordMessages } from './PlayerCharacterHelp'
 
 describe('private character help section selection', () => {
   const help = { howToPlay: 'Approche sociale', nextLevel: 'Don de niveau 4',
@@ -36,5 +36,33 @@ describe('private character help section selection', () => {
     expect(selectHelpDiscordSection(help, {
       currentLevel: null, theoreticalLevel: null, pendingLevelUp: false, levelToComplete: null, foundryUuid: null,
     }).title).toBe('Comment le jouer')
+  })
+})
+
+describe('long private Discord character help', () => {
+  it('delivers every orientation in separate private-sized pages without truncation', () => {
+    const content = Array.from({ length: 6 }, (_, i) =>
+      '## Orientation ' + (i + 1) + '\n\n' + ('Description des dons et des niveaux. '.repeat(31))
+    ).join('\n\n')
+    const pages = splitCharacterHelpDiscordMessages('Zab', 'Comment le jouer',
+      'Niveau Foundry 3 / acquis 3', content)
+    expect(pages.length).toBeGreaterThan(1)
+    expect(pages.every(page => page.length <= 2000)).toBe(true)
+    expect(pages[0]).toContain('Niveau Foundry 3 / acquis 3')
+    expect(pages.slice(1).every(page => page.includes('(suite)'))).toBe(true)
+    for (let i = 1; i <= 6; i++) {
+      expect(pages.join('\n')).toContain('Orientation ' + i)
+    }
+    expect(pages.join('\n')).toContain('Description des dons et des niveaux.')
+  })
+
+  it('splits a single very long paragraph rather than truncating it', () => {
+    const content = 'X'.repeat(5_000)
+    const pages = splitCharacterHelpDiscordMessages('Zab', 'Comment le jouer',
+      'Niveau Foundry 3 / acquis 3', content)
+    expect(pages.length).toBeGreaterThan(2)
+    expect(pages.every(page => page.length <= 2000)).toBe(true)
+    const recovered = pages.map(page => page.slice(page.indexOf('\n\n') + 2)).join('')
+    expect(recovered).toBe(content)
   })
 })
