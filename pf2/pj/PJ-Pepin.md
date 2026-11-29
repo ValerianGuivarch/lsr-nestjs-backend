@@ -73,6 +73,8 @@ _Aucun élément documenté à ce stade._
 
 **Orientation choisie pour l'évolution (retour du joueur, novembre 2026) :** éclaireur aventurier tourné vers l'exploration de lieux naturels et de donjons, la détection et l'identification de menaces, et une contribution utile aux combats contre les créatures. Le réseau de relations doit surtout se construire au fil des voyages, auprès des communautés et gens ordinaires de divers pays, plutôt que par les salons mondains d'Absalom. Le léger lien à la nature du léchi (animaux, plantes, magie éventuelle) reste secondaire. Le personnage cherche à connaître les gens et à respecter leurs traditions tout en leur présentant de nouvelles possibilités. Les règles de relations et d'intermèdes correspondantes sont documentées dans [Réputations et Relations](../outils/reputations-relations.md).
 
+**Plan d'évolution validé par le MJ (29 novembre 2026) :** le module **PF2e Leveler** contient une trajectoire préremplie jusqu'au niveau 20 (discrétion et attaque sournoise, reconnaissance et pièges, puis contacts). Au **niveau 4**, **Mobilité** (don de classe), **Diversion de Fane** (don de compétence de niveau 4, *peu commun*, explicitement autorisé par le MJ) et **Vol expert** sont retenus dans le plan. Diversion de Fane remplace Désarmement prudent après réexamen des dons : elle exige **Discrétion experte** et **un jeu de cartes** à l'utilisation. Ce sont des choix **planifiés**, non appliqués automatiquement à la fiche active. Le détail, mis à jour dans l'aide du wiki, ne doit pas être copié ici comme une seconde source des règles. La commande Discord `/aide` doit continuer à donner un **mémo bref sur les capacités réellement acquises**, non sur les dons encore planifiés.
+
 **Cadrage encore ouvert :** préciser avec le joueur la place respective de sa foi, de sa recherche de rédemption, de sa sociabilité et de son attrait pour le vol et les réseaux clandestins. Vérifier si Pépin est surtout un éclaireur/infiltrateur, un médiateur des milieux interlopes, un voleur opportuniste aux limites morales personnelles, ou une combinaison de ces aspects.
 
 **Points à aborder lors d'un échange joueur/MJ :**
@@ -81,7 +83,7 @@ _Aucun élément documenté à ce stade._
 3. Comment sa foi en Korada guide-t-elle concrètement ses choix, indépendamment du discours d'Amarei sur la rédemption ?
 4. Quels choix de compétences, dons et spécialisation de roublard traduisent cette identité en jeu ? Vérifier la fiche Foundry avant de conclure.
 
-**À ne pas verrouiller maintenant :** un nouveau but secret pour Pépin, une culpabilité volontaire, une appartenance criminelle, ou une évolution mécanique. L'objectif public actuel suffit tant que cette discussion avec le joueur n'a pas eu lieu.
+**À ne pas verrouiller maintenant :** un nouveau but secret pour Pépin, une culpabilité volontaire, une appartenance criminelle, ou une progression mécanique irrévocable. L'objectif public actuel suffit tant que cette discussion avec le joueur n'a pas eu lieu.
 
 ## Sources, références et limites
 
