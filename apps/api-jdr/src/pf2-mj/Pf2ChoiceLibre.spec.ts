@@ -32,6 +32,41 @@ describe('Choix libre catalogue', () => {
     expect(JSON.parse(query.mock.calls[0][1][1]).stages[0].blocks[1]).toMatchObject({kind:'lore',text:'Secret',done:false})
     await expect(service.saveTemplate({moduleKey,body:{stages:[{id:'s',title:'Étape',blocks:[{id:'s',kind:'lore'}]}]}})).rejects.toThrow('dupliqué')
   })
+  it('promotes a module temporary character once, keeps its private notes, and links it in the saved template', async () => {
+    const key=choiceModuleKey('adventure')
+    const body={summary:'',stages:[{id:'first',title:'Avant de jouer',blocks:[
+      {id:'recap',kind:'texte',title:'Récapitulatif',text:'Contexte'},
+      {id:'temporary',kind:'personnage',name:'Igrigi',ascendance:'Humain',text:'Note secrète MJ',portraitUrl:'assets/l7r/portraits/pnj/igrigi.webp'}
+    ]}]}
+    let saved=JSON.stringify(body)
+    const inserts: Array<Record<string,unknown>>=[]
+    const query=jest.fn(async(sql:string,args?:unknown[])=>{
+      if(sql.includes('SELECT body_json AS bodyJson'))return [{bodyJson:saved}]
+      if(sql.startsWith('INSERT INTO pf2_record')){inserts.push(JSON.parse(args![3] as string));return []}
+      if(sql.startsWith('UPDATE pf2_choice_template')){saved=args![0] as string;return []}
+      throw new Error('Unexpected SQL '+sql)
+    })
+    const service=new Pf2ChoiceLibreService({transaction:async(fn:(manager:{query:typeof query})=>Promise<unknown>)=>fn({query})} as never,{} as never)
+    jest.spyOn(service,'catalogue').mockResolvedValue(choiceCatalogue([{id:'adventure'}],[]))
+    const result=await service.promoteTemplateCharacter(key,'temporary')
+    expect(result).toEqual(expect.objectContaining({created:true,npcId:expect.stringMatching(/^npc_igrigi_/)}))
+    expect(inserts).toEqual([expect.objectContaining({nom:'Igrigi',ascendance:'Humain',notes:'Note secrète MJ',portrait:'assets/l7r/portraits/pnj/igrigi.webp',scope:'global'})])
+    expect(JSON.parse(saved).stages[0].blocks[1]).toEqual(expect.objectContaining({npcId:result.npcId}))
+    expect(await service.promoteTemplateCharacter(key,'temporary')).toEqual(expect.objectContaining({npcId:result.npcId,created:false}))
+    expect(inserts).toHaveLength(1)
+  })
+  it('refuses a module conversion with an external portrait before creating a PNJ', async () => {
+    const key=choiceModuleKey('adventure')
+    const body={summary:'',stages:[{id:'first',title:'Avant de jouer',blocks:[
+      {id:'recap',kind:'texte',title:'Récapitulatif',text:'Contexte'},
+      {id:'temporary',kind:'personnage',name:'Visiteur',portraitUrl:'https://elsewhere.test/image.png'}
+    ]}]}
+    const query=jest.fn().mockResolvedValue([{bodyJson:JSON.stringify(body)}])
+    const service=new Pf2ChoiceLibreService({transaction:async(fn:(manager:{query:typeof query})=>Promise<unknown>)=>fn({query})} as never,{} as never)
+    jest.spyOn(service,'catalogue').mockResolvedValue(choiceCatalogue([{id:'adventure'}],[]))
+    await expect(service.promoteTemplateCharacter(key,'temporary')).rejects.toThrow(/portrait/i)
+    expect(query).toHaveBeenCalledTimes(1)
+  })
   it('accepts partial preparation without marking a module ready', async () => {
     const key=choiceModuleKey('a')
     const checklist={source:'done',template:'done',entities:'partial',foundry:'partial',review:'todo'}

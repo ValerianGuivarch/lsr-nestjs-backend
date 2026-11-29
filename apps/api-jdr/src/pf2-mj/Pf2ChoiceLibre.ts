@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Injectable, Param, Put, Query, BadRequestException } from '@nestjs/common'
+import { Body, Controller, Get, Header, Injectable, Param, Put, Post, Query, BadRequestException, NotFoundException } from '@nestjs/common'
+import { randomUUID } from 'node:crypto'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource } from 'typeorm'
 import { hydratePreparationCounters, normalizePreparationBody, requireModuleRecap, resetPreparationCounters } from '../discord/PreparationBody'
@@ -178,6 +179,44 @@ export class Pf2ChoiceLibreService {
     return {ok:true}
   }
 
+
+  /** Convert a module's temporary character to a permanent MJ PNJ atomically.
+   * A retry returns the previously created NPC, never creates a duplicate.
+   * No publication to players, Foundry or Discord is triggered.
+   */
+  async promoteTemplateCharacter(moduleKey: string, blockId: string) {
+    const catalogue = await this.catalogue()
+    if (!catalogue.modules.some(m => m.key === moduleKey)) throw new BadRequestException('Module inconnu.')
+    return this.db.transaction(async manager => {
+      const [template] = await manager.query('SELECT body_json AS bodyJson FROM pf2_choice_template WHERE module_key=?', [moduleKey]) as Array<{bodyJson:string}>
+      if (!template) throw new NotFoundException('Enregistre le modèle avant de convertir ce personnage.')
+      const body = normalizePreparationBody(JSON.parse(template.bodyJson))
+      const block = body.stages.flatMap(stage => stage.blocks).find(item => item.id === blockId && item.kind === 'personnage')
+      if (!block) throw new NotFoundException('Personnage temporaire introuvable dans le modèle.')
+      if (block.npcId) return { npcId: block.npcId, created: false, body }
+      const [asset] = block.assetId ? await manager.query('SELECT title,portrait_url AS portraitUrl,ascendance FROM pf2_preparation_asset WHERE id=? AND kind=?', [block.assetId,'personnage']) as Array<{title:string;portraitUrl:string;ascendance:string}> : []
+      if (block.assetId && !asset) throw new BadRequestException('Ressource partagée introuvable.')
+      const name = (asset?.title || block.name || '').trim()
+      if (!name || name.length>160) throw new BadRequestException('Le personnage doit avoir un nom valide.')
+      const portrait = (asset?.portraitUrl || block.portraitUrl || '').trim()
+      if (portrait && !/^assets\/l7r\/portraits\/pnj\/[^/]+\.(?:webp|gif|png|jpe?g)$/i.test(portrait)) {
+        throw new BadRequestException('Pour conserver le portrait, importe d’abord l’image avec « Choisir un portrait » (une URL externe ne suffit pas).')
+      }
+      const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,72) || 'personnage'
+      const npcId = `npc_${slug}_${randomUUID().slice(0,8)}`
+      const record = {
+        id:npcId,nom:name,description:'',factions:[],tags:[],aliases:[],lieux:[],regions:[],evenements:[],
+        ...(portrait?{portrait}:{}),ascendance:asset?.ascendance || block.ascendance || 'Inconnue',classe:'Inconnue',
+        role:'',roleplay:'',caractere:'',scope:'global',importance:'Secondaire',statut:'Actif',notes:block.text || ''
+      }
+      await manager.query('INSERT INTO pf2_record(kind,id,name,payload) VALUES (?,?,?,?)',['pnj',npcId,name,JSON.stringify(record)])
+      block.npcId=npcId
+      delete block.assetId
+      await manager.query('UPDATE pf2_choice_template SET body_json=?,updated_at=CURRENT_TIMESTAMP WHERE module_key=?',[JSON.stringify(body),moduleKey])
+      return { npcId, created:true, body }
+    })
+  }
+
   async saveModule(data: unknown) {
     const value = obj(data), moduleKey = str(value.moduleKey)
     const catalogue = await this.catalogue()
@@ -208,6 +247,8 @@ export class Pf2ChoiceLibreController {
   @Get('template') template(@Query('moduleKey') moduleKey = '') { return this.choice.template(moduleKey) }
   @Header('Cache-Control', 'private, no-store')
   @Put('templates') saveTemplate(@Body() data: unknown) { return this.choice.saveTemplate(data) }
+  @Header('Cache-Control', 'private, no-store')
+  @Post('templates/:moduleKey/promote/:blockId') promoteTemplateCharacter(@Param('moduleKey') moduleKey:string,@Param('blockId') blockId:string) { return this.choice.promoteTemplateCharacter(moduleKey,blockId) }
   @Header('Cache-Control', 'private, no-store')
   @Put('modules') saveModule(@Body() data: unknown) { return this.choice.saveModule(data) }
 }

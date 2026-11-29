@@ -104,6 +104,30 @@ describe('Portrait temporaire de préparation', () => {
     expect(fetchMock.mock.calls.some(c=>String(c[0]).startsWith(API) && !String(c[0]).endsWith('/assets'))).toBe(false)
   })
 
+  it('converts a temporary character directly from a module template into a permanent PNJ', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    const prepared=sample().body
+    prepared.stages[0].blocks.unshift({id:'recap',kind:'texte',title:'Récapitulatif',text:'Rappel',done:false,showName:true,secret:false} as typeof prepared.stages[0]['blocks'][number])
+    const fetchMock=vi.fn(async (resource:RequestInfo|URL,init?:RequestInit)=>{
+      const url=String(resource)
+      if(url.includes('/choice-libre/template?'))return new Response(JSON.stringify({hasTemplate:true,campaignIds:[],body:prepared}),{status:200})
+      if(url==='/apil7r/pf2-mj/session-preparations/assets')return new Response('[]',{status:200})
+      if(url==='/apil7r/pf2-mj/pnj-directory')return new Response(JSON.stringify({items:[{id:'npc_un_garde',nom:'Un garde',ascendance:'Humain'}]}),{status:200})
+      if(url.includes('/choice-libre/templates/')&&url.endsWith('/promote/temp-npc')){
+        expect(init?.method).toBe('POST')
+        return new Response(JSON.stringify({npcId:'npc_un_garde',created:true,body:{...prepared,stages:prepared.stages.map(stage=>({...stage,blocks:stage.blocks.map(block=>block.id==='temp-npc'?{...block,npcId:'npc_un_garde'}:block)}))}}),{status:200})
+      }
+      throw new Error('Unexpected fetch '+url)
+    })
+    vi.stubGlobal('fetch',fetchMock)
+    await act(async()=>root.render(<MemoryRouter><SessionPreparations campaigns={[]} scenarios={[]} templateModule={{key:'module-one',title:'Module'}}/></MemoryRouter>))
+    const button=[...container.querySelectorAll('button')].find(b=>b.textContent==='Enregistrer comme PNJ permanent')
+    expect(button).toBeTruthy()
+    await act(async()=>button!.click())
+    expect(container.querySelector('a[href="/pf2-mj/npcs/npc_un_garde"]')).toBeTruthy()
+    expect([...container.querySelectorAll('button')].some(b=>b.textContent==='Enregistrer comme PNJ permanent')).toBe(false)
+    expect(fetchMock.mock.calls.some(call=>String(call[0]).includes('/choice-libre/templates/')&&String(call[0]).endsWith('/promote/temp-npc'))).toBe(true)
+  })
   it('displays reusable illustrations with the campaign label and allows sharing without character controls', async () => {
     stored.body.stages[0].blocks.push({ id:'crypte', kind:'illustration', title:'Ancien titre', name:'', ascendance:'', portraitUrl:'', text:'Secret MJ', done:false, showName:true, secret:true, assetId:'illustration-crypte' } as ReturnType<typeof sample>['body']['stages'][number]['blocks'][number])
     const previous=globalThis.fetch

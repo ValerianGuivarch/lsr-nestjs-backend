@@ -314,20 +314,27 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
       // Save pending fields (including ancestry, portrait and GM notes) before
       // requesting the atomic promotion using the latest revision.
       if (dirty) { prep = await save(draft); setBusy(true) }
-      const result = await request<{ npcId: string; created: boolean; preparation: Preparation }>(
-        `/${encodeURIComponent(prep.id)}/promote/${encodeURIComponent(block.id)}`,
-        bodyInit({ revision: prep.revision })
-      )
-      setDraft(result.preparation); setDirty(false)
+      const result = templateModule
+        ? await (async () => {
+          const response = await fetch(`/apil7r/pf2-mj/choice-libre/templates/${encodeURIComponent(templateModule.key)}/promote/${encodeURIComponent(block.id)}`, bodyInit({}))
+          const data = await response.json().catch(() => null)
+          if (!response.ok) throw new Error(data?.message || `Erreur HTTP ${response.status}`)
+          return data as { npcId:string;created:boolean;body:Preparation['body'] }
+        })()
+        : await request<{ npcId: string; created: boolean; preparation: Preparation }>(
+          `/${encodeURIComponent(prep.id)}/promote/${encodeURIComponent(block.id)}`,
+          bodyInit({ revision: prep.revision })
+        )
+      setDraft(templateModule ? {...prep,body:(result as {body:Preparation['body']}).body} : (result as {preparation:Preparation}).preparation); setDirty(false)
       const directoryResponse = await fetch('/apil7r/pf2-mj/pnj-directory', { cache: 'no-store' })
       if (directoryResponse.ok) {
         const directory = await directoryResponse.json()
         if (Array.isArray(directory?.items)) setNpcs(directory.items)
       }
-      await refresh()
+      if (!templateModule) await refresh()
       setNotice(result.created ? `« ${name} » est maintenant un PNJ permanent dans ta base MJ. Aucune publication aux joueurs.` : `« ${name} » était déjà lié à un PNJ permanent.`)
     } catch (error) {
-      if (prep !== draft) { setDraft(prep); setDirty(false); await refresh().catch(() => undefined) }
+      if (prep !== draft) { setDraft(prep); setDirty(false); if (!templateModule) await refresh().catch(() => undefined) }
       setNotice(`Conversion impossible : ${error instanceof Error ? error.message : String(error)}`)
     } finally { setBusy(false) }
   }
@@ -426,7 +433,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
                       onClick={() => { void save().then(() => setPortraitFeedback(previous => ({ ...previous, [block.id]: 'Portrait enregistré dans la préparation.' }))).catch(error => setPortraitFeedback(previous => ({ ...previous, [block.id]: `Enregistrement impossible : ${error instanceof Error ? error.message : String(error)}` }))) }}>
                       {busy ? 'Enregistrement…' : 'Enregistrer le portrait'}
                     </button></>}<label className="session-prep-checkbox"><input type="checkbox" checked={block.showName !== false} onChange={e => updateBlock(stage.id, block.id, { showName: e.target.checked })}/> Afficher le nom aux joueurs</label></> : <><strong>{npc?.nom ?? block.name ?? 'Personnage temporaire'}</strong><small>{block.npcId ? 'Fiche MJ' : 'Temporaire · sans fiche MJ'} · Ascendance : {npc?.ascendance || block.ascendance || 'non précisée'}</small></>}
-                    <div className="session-prep-actions">{block.npcId && <Link to={`/pf2-mj/npcs/${encodeURIComponent(block.npcId)}`}>Ouvrir la fiche MJ</Link>}{!templateModule && !block.npcId && <button type="button" disabled={busy || uploadingPortrait !== null || !block.name?.trim()} onClick={() => void promote(block)}>Enregistrer comme PNJ permanent</button>}{!templateModule&&<button disabled={busy || uploadingPortrait !== null || !canShare} type="button" className="primary" onClick={() => void share(block)}>Partager · Discord + Foundry</button>}</div>
+                    <div className="session-prep-actions">{block.npcId && <Link to={`/pf2-mj/npcs/${encodeURIComponent(block.npcId)}`}>Ouvrir la fiche MJ</Link>}{!block.npcId && <button type="button" disabled={busy || uploadingPortrait !== null || !block.name?.trim()} onClick={() => void promote(block)}>Enregistrer comme PNJ permanent</button>}{!templateModule&&<button disabled={busy || uploadingPortrait !== null || !canShare} type="button" className="primary" onClick={() => void share(block)}>Partager · Discord + Foundry</button>}</div>
                   </div>
                 </div>}
                 {block.kind==='compteur' && block.counter && <div className="session-prep-block-fields">
