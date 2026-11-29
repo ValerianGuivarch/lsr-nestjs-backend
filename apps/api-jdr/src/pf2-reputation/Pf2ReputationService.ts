@@ -3,6 +3,19 @@ import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource } from 'typeorm'
 import seed from './reputation-seed'
 
+// One-time defaults for the existing reputation catalog. New factions are common (DD 15).
+// The MJ can override these values later; initialization never overrides edited rows.
+const SPECIALIZED_FACTIONS = [
+  'Club du Bunyip', 'Consortium Scarnetti', 'Ligue mercantile de Pointesable',
+  'Brandons Enflammés', 'Maison du Nexus (Loge de Quantium)'
+]
+const DIFFICULT_FACTIONS = [
+  'Barbiers Sanglants', 'Cartel du Sel', 'Conseil Royal des Royaumes Fluviaux',
+  'Culte des Attiseurs de Tempêtes', 'Ordre infernal du Clou', 'Griffes cendrées',
+  'Ermitage de la Foudre Bénie', 'Cirque de Lady Dusklight'
+]
+
+
 @Injectable()
 export class Pf2ReputationService implements OnModuleInit {
   constructor(@InjectDataSource('pf2-sqlite') private readonly db: DataSource) {}
@@ -21,6 +34,9 @@ export class Pf2ReputationService implements OnModuleInit {
       const columns = await this.db.query(`PRAGMA table_info(${table})`)
       if (!columns.some((column:any)=>column.name==='visible')) await this.db.query(`ALTER TABLE ${table} ADD COLUMN visible INTEGER NOT NULL DEFAULT 1`)
     }
+    const difficultyColumns = await this.db.query('PRAGMA table_info(pf2_reputation)')
+    const difficultyAdded = !difficultyColumns.some((column: any) => column.name === 'difficulty_dc')
+    if (difficultyAdded) await this.db.query('ALTER TABLE pf2_reputation ADD COLUMN difficulty_dc INTEGER NOT NULL DEFAULT 15')
     // Seed once, only when there is no data. Never overwrite later GM changes.
     await this.db.transaction(async manager => {
       const rows = await manager.query('SELECT COUNT(*) as count FROM pf2_reputation_group')
@@ -31,10 +47,14 @@ export class Pf2ReputationService implements OnModuleInit {
         for (const [order,entry] of group.entries.entries()) await manager.query('INSERT INTO pf2_reputation(group_id,name,score,sort_order) VALUES (?,?,?,?)',[id,entry.name,entry.score,order])
       }
     })
+    if (difficultyAdded) {
+      for (const name of SPECIALIZED_FACTIONS) await this.db.query('UPDATE pf2_reputation SET difficulty_dc=20 WHERE name=? COLLATE NOCASE', [name])
+      for (const name of DIFFICULT_FACTIONS) await this.db.query('UPDATE pf2_reputation SET difficulty_dc=25 WHERE name=? COLLATE NOCASE', [name])
+    }
   }
   async list(admin=false) {
     const groups = await this.db.query(`SELECT id,name,sort_order,visible FROM pf2_reputation_group ${admin?'':'WHERE visible=1'} ORDER BY sort_order,id`)
-    const items = await this.db.query(`SELECT id,group_id,name,score,sort_order,visible FROM pf2_reputation ${admin?'':'WHERE visible=1'} ORDER BY sort_order,id`)
+    const items = await this.db.query(`SELECT id,group_id,name,score,sort_order,visible,difficulty_dc AS difficultyDc FROM pf2_reputation ${admin?'':'WHERE visible=1'} ORDER BY sort_order,id`)
     return groups.map((g: any)=>({...g,entries:items.filter((r:any)=>r.group_id===g.id)}))
   }
   async listForWiki(wikiUsername: string, admin: boolean) {
@@ -56,6 +76,14 @@ export class Pf2ReputationService implements OnModuleInit {
       }
     }
     return {groups,characters}
+  }
+  async setDifficulty(id: unknown, dc: unknown) {
+    const i = this.integer(id, 1, 2147483647)
+    const value = this.integer(dc, 15, 30)
+    if (![15, 20, 25, 30].includes(value)) throw new BadRequestException('Difficulté inconnue.')
+    if (!(await this.db.query('SELECT 1 FROM pf2_reputation WHERE id=?', [i])).length) throw new NotFoundException('Faction inconnue.')
+    await this.db.query('UPDATE pf2_reputation SET difficulty_dc=? WHERE id=?', [value, i])
+    return this.list(true)
   }
   async setModifier(id: unknown, playerNpcId: unknown, modifier: unknown) {
     const i=this.integer(id,1,2147483647)

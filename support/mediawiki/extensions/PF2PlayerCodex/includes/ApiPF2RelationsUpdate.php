@@ -6,7 +6,8 @@ class ApiPF2RelationsUpdate extends ApiPF2Relations {
   $body=[
    'operation'=>$p['operation'],'id'=>(int)$p['id'],
    'name'=>$p['name'],'description'=>$p['description'],
-   'score'=>(int)$p['score'],'linkedNpcId'=>$p['linkedNpcId']
+   'score'=>(int)$p['score'],'linkedNpcId'=>$p['linkedNpcId'],
+   'difficultyDc'=>(int)$p['difficultyDc'] ?: null
   ];
   $data=$this->proxy(trim($p['npcId']),'POST',$body);
   $this->getResult()->addValue(null,'pf2relationsupdate',['relations'=>$data]);
@@ -18,7 +19,8 @@ class ApiPF2RelationsUpdate extends ApiPF2Relations {
    'name'=>[self::PARAM_TYPE=>'string','default'=>''],
    'description'=>[self::PARAM_TYPE=>'string','default'=>''],
    'score'=>[self::PARAM_TYPE=>'integer','default'=>0],
-   'linkedNpcId'=>[self::PARAM_TYPE=>'string','default'=>'']
+   'linkedNpcId'=>[self::PARAM_TYPE=>'string','default'=>''],
+   'difficultyDc'=>[self::PARAM_TYPE=>'integer','default'=>0]
  ]; }
  public function mustBePosted(){return true;}
  public function needsToken(){return 'csrf';}

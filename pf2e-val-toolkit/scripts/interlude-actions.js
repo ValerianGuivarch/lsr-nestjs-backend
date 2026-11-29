@@ -1,168 +1,193 @@
-// Generic PF2e Val Toolkit downtime shortcuts. No campaign-specific actor IDs or world data.
+// Activities in Foundry. Existing wiki content remains the source of truth.
+import { interludeRequest, interludeOutcome } from "./interlude-sync.js";
+
 const LABELS = {
-  create: 'Créer un contact',
-  maintain: 'Entretenir un contact',
-  community: 'Rendre service à une communauté'
+  create: "Créer un contact",
+  maintain: "Entretenir un contact",
+  community: "Rendre service à une communauté"
 };
-const DESCRIPTIONS = {
-  create: 'Recueillir des informations (Diplomatie). Réussite : +1 et création d’un contact ; critique : +1 et possibilité de tenter Entretenir un contact.',
-  maintain: 'Faire bonne impression (Diplomatie), contre le DD de Volonté. Proposition maison : critique +2, réussite +1, échec 0, échec critique −1.',
-  community: 'Service à une communauté. Le MJ décide du DD et de la compétence. Proposition de réputation personnelle selon le service réellement rendu.'
+const DIFFICULTIES = {15:"Courant",20:"Spécialisé",25:"Difficile",30:"Très fermé"};
+const DESCRIPTION = {
+  create: "Diplomatie — Recueillir des informations. Réussite : contact à +1. Réussite critique : également la possibilité de l'entretenir immédiatement.",
+  maintain: "Diplomatie. Réussite critique +2 ; réussite +1 ; échec 0 ; échec critique −1.",
+  community: "Service à une faction. Le MJ valide la nature du service et les points de réputation personnelle attribués."
 };
+function escape(v) { return foundry.utils.escapeHTML(String(v ?? "")); }
 function isHobnobber(actor) {
-  return actor?.type === 'character' && actor.items?.some(item =>
-    item.slug === 'hobnobber' || item.system?.slug === 'hobnobber'
-    || /^(animal social|hobnobber)$/i.test(item.name || '')
+  return actor?.type === "character" && actor.items?.some(item =>
+    item.slug === "hobnobber" || item.system?.slug === "hobnobber" ||
+    /^(animal social|hobnobber)$/i.test(item.name || "")
   );
 }
-function currentActor() {
-  const token = canvas?.tokens?.controlled?.[0];
-  return token?.actor || game.user?.character || null;
+function optionsForDc(selected=15) {
+  return Object.entries(DIFFICULTIES).map(([value,name]) =>
+    '<option value="' + value + '"' + (Number(value) === selected ? " selected" : "") +
+    '>' + name + " (DD " + value + ")</option>"
+  ).join("");
 }
-async function openInterlude(actor, kind) {
+function countField() {
+  return '<label>Nombre de jets <select name="count">' +
+    [1,2,3,4].map(value => '<option value="' + value + '">' + value + "</option>").join("") +
+    '</select></label><p class="hint">Chaque jet représente une activité d’intermède. Respecter le nombre convenu avec le MJ.</p>';
+}
+async function dialog(title, content, collect) {
+  return foundry.applications.api.DialogV2.wait({
+    window: {title},
+    content: '<div class="pf2e-val-interlude-form">' + content + "</div>",
+    rejectClose: false,
+    buttons: [
+      {action:"cancel",label:"Annuler"},
+      {action:"roll",label:"Lancer le test",default:true,
+        callback:(_event,button) => collect(button.form.elements)}
+    ]
+  });
+}
+async function rollAndCapture(actor, skill, dc, title) {
+  const statistic = actor.getStatistic?.(skill);
+  if (!statistic?.roll) throw Error("Compétence introuvable : " + skill);
+  const before = new Set((game.messages?.contents || []).map(m => m.id));
+  await statistic.roll({dc:{value:dc,label:title},skipDialog:true,rollMode:"publicroll"});
+  for (let attempt=0; attempt<12; attempt++) {
+    const message = [...(game.messages?.contents || [])].reverse().find(m =>
+      !before.has(m.id) && m.speaker?.actor === actor.id && m.user?.id === game.user.id &&
+      m.rolls?.length > 0);
+    if (message) return message;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw Error("Jet effectué, mais son message n'a pas été retrouvé. Vérifier le chat avant de recommencer.");
+}
+async function showCreateConfirmation(actor, message, choices, outcome) {
+  const label = outcome === "criticalSuccess" ?
+    "Réussite critique — créer le contact à +1. Vous pourrez ensuite l'entretenir immédiatement." :
+    "Réussite — créer le contact à +1.";
+  const confirmation = await foundry.applications.api.DialogV2.wait({
+    window:{title:"Contact trouvé — " + choices.name},
+    content:'<p>' + escape(label) + '</p><p>Le contact sera inscrit dans le carnet wiki de Pépin.</p>',
+    rejectClose:false,
+    buttons:[
+      {action:"cancel",label:"Ne pas créer"},
+      {action:"create",label:"Créer le contact",default:true,callback:()=>true}
+    ]
+  });
+  if (!confirmation) return;
+  const result = await interludeRequest(actor,"apply",{
+    kind:"create", messageId:message.id, name:choices.name,
+    description:choices.description, difficultyDc:choices.dc
+  });
+  ui.notifications.info(result.applied ? choices.name + " ajouté au carnet (+1)." :
+    "Ce jet a déjà été enregistré dans le carnet.");
+}
+async function createContact(actor) {
+  // Check the GM relay before making a roll that cannot be recorded.
+  await interludeRequest(actor,"catalog");
+  const form = '<p>' + escape(DESCRIPTION.create) + '</p>' +
+    '<label>Nom du contact <input name="name" maxlength="120" required placeholder="Capitaine Bob"></label>' +
+    '<label>Description courte <textarea name="description" maxlength="500" rows="3"></textarea></label>' +
+    '<label>Difficulté du milieu <select name="dc">' + optionsForDc() + '</select></label>';
+  const choices = await dialog(LABELS.create + " — " + actor.name,form,els=>({
+    name:els.namedItem("name")?.value?.trim() || "",
+    description:els.namedItem("description")?.value?.trim() || "",
+    dc:Number(els.namedItem("dc")?.value)
+  }));
+  if (!choices) return;
+  if (!choices.name || choices.name.length > 120 || choices.description.length > 500 ||
+      !DIFFICULTIES[choices.dc]) throw Error("Nom, description ou difficulté invalide.");
+  const message = await rollAndCapture(actor,"diplomacy",choices.dc,LABELS.create);
+  const outcome = interludeOutcome(message);
+  if (!outcome) throw Error("Résultat PF2e non disponible. Contact non créé.");
+  if (!["success","criticalSuccess"].includes(outcome)) {
+    ui.notifications.warn("Le test n'a pas réussi : aucun contact créé."); return;
+  }
+  await showCreateConfirmation(actor,message,choices,outcome);
+}
+async function maintainContact(actor) {
+  const contacts = await interludeRequest(actor,"catalog");
+  const usable = contacts.filter(c => DIFFICULTIES[c.difficultyDc]);
+  if (!usable.length) throw Error("Aucun contact avec DD renseigné. Le MJ peut compléter les anciens contacts depuis le wiki.");
+  const options = usable.map(c => '<option value="' + c.id + '">' +
+    escape(c.name) + " — " + DIFFICULTIES[c.difficultyDc] + " (DD " +
+    c.difficultyDc + ")</option>").join("");
+  const form = '<p>' + escape(DESCRIPTION.maintain) + '</p>' +
+    '<label>Contact <select name="contact">' + options + '</select></label>' + countField();
+  const choice = await dialog(LABELS.maintain + " — " + actor.name,form,els=>({
+    contactId:Number(els.namedItem("contact")?.value),
+    count:Number(els.namedItem("count")?.value)
+  }));
+  if (!choice) return;
+  const contact = usable.find(c => c.id === choice.contactId);
+  if (!contact || !Number.isInteger(choice.count) || choice.count<1 || choice.count>4) throw Error("Contact ou nombre de jets invalide.");
+  for (let i=0;i<choice.count;i++) {
+    const message = await rollAndCapture(actor,"diplomacy",contact.difficultyDc,
+      LABELS.maintain + " — " + contact.name);
+    const result = await interludeRequest(actor,"apply",{
+      kind:"maintain", messageId:message.id, contactId:contact.id,
+      difficultyDc:contact.difficultyDc
+    });
+    ui.notifications.info(contact.name + " : score " + (result.score>0?"+":"") + result.score +
+      " (" + (i+1) + "/" + choice.count + ").");
+  }
+}
+async function communityService(actor) {
+  const response = await fetch("https://l7r.fr/apil7r/pf2-mj/reputations/visible",{
+    signal:AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw Error("Référentiel de factions indisponible.");
+  const factions = await response.json();
+  const choices = factions.filter(f=>DIFFICULTIES[f.difficultyDc]);
+  if (!choices.length) throw Error("Aucune faction publique disponible.");
+  const options = choices.map(c => '<option value="' + c.id + '">' +
+    escape(c.group + " — " + c.name) + " — " + DIFFICULTIES[c.difficultyDc] +
+    " (DD " + c.difficultyDc + ")</option>").join("");
+  const skills = ["diplomacy","nature","survival","society","medicine","athletics",
+    "crafting","religion","occultism","arcana"].filter(id=>actor.getStatistic?.(id));
+  const skillOptions = skills.map(id=>'<option value="' + escape(id) + '">' +
+    escape(actor.getStatistic(id).label) + "</option>").join("");
+  const form = '<p>' + escape(DESCRIPTION.community) + '</p>' +
+    '<label>Faction <select name="faction">' + options + '</select></label>' +
+    '<label>Service rendu <textarea name="service" maxlength="500" required rows="2"></textarea></label>' +
+    '<label>Compétence employée <select name="skill">' + skillOptions + '</select></label>' + countField();
+  const chosen = await dialog(LABELS.community + " — " + actor.name,form,els=>({
+    factionId:Number(els.namedItem("faction")?.value),
+    service:els.namedItem("service")?.value?.trim() || "",
+    skill:els.namedItem("skill")?.value,
+    count:Number(els.namedItem("count")?.value)
+  }));
+  if (!chosen) return;
+  const faction = choices.find(f=>f.id===chosen.factionId);
+  if (!faction || !chosen.service || chosen.service.length>500 ||
+      !skills.includes(chosen.skill) || !Number.isInteger(chosen.count) ||
+      chosen.count<1 || chosen.count>4) throw Error("Service ou faction invalide.");
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:
+    "<p><strong>Intermède — " + escape(LABELS.community) + "</strong></p>" +
+    "<p>Faction : " + escape(faction.name) + " (" + DIFFICULTIES[faction.difficultyDc] +
+    " — DD " + faction.difficultyDc + ")</p><p>Service : " + escape(chosen.service) +
+    "</p><p>La réputation personnelle sera attribuée par le MJ selon le service réellement rendu.</p>"});
+  for (let i=0;i<chosen.count;i++) {
+    await rollAndCapture(actor,chosen.skill,faction.difficultyDc,LABELS.community + " — " + faction.name);
+  }
+}
+export async function openInterludeActivity(actor,kind) {
   if (!actor || (!actor.isOwner && !game.user.isGM)) {
-    ui.notifications.warn('Vous ne pouvez pas lancer cette activité avec ce personnage.');
+    ui.notifications.warn("Vous ne pouvez pas lancer cette activité avec ce personnage.");
     return;
+  }
+  if (kind === "horoscope") {
+    if (actor.type !== "character") return;
+    return actor.getStatistic?.("occultism")?.roll({skipDialog:true});
   }
   if (!LABELS[kind]) return;
-  const isCommunity = kind === 'community';
-  const skill = isCommunity ? '' : 'diplomacy';
-  const skills = isCommunity
-    ? ['diplomacy', 'nature', 'survival', 'society', 'medicine', 'athletics', 'crafting', 'religion', 'occultism', 'arcana']
-        .filter(id => actor.getStatistic?.(id))
-    : [];
-  let communities = [];
-  if (isCommunity) {
-    try {
-      const response = await fetch('https://l7r.fr/apil7r/pf2-mj/reputations/visible', {
-        signal: AbortSignal.timeout(3000)
-      });
-      if (response.ok) communities = await response.json();
-    } catch (error) {
-      console.debug('PF2e Val Toolkit | Catalogue des réputations non disponible :',error);
-    }
-  }
-  const communityOptions = communities.map(c =>
-    '<option value="' + foundry.utils.escapeHTML(c.name) + '">' +
-    foundry.utils.escapeHTML(c.group+' — '+c.name) + '</option>'
-  ).join('');
-  const selectedTargetName = foundry.utils.escapeHTML(kind==='maintain' ? (game.user.targets?.first()?.actor?.name || '') : '');
-  const communityField = isCommunity && communities.length
-    ? '<label>Communauté <select name="target">' + communityOptions + '</select></label>'
-    : '<label>Personne ou milieu visé <input name="target" maxlength="130" required value="' + selectedTargetName + '" placeholder="Ex. marins d’Absalom"></label>';
-  const targetActor = game.user.targets?.first()?.actor;
-  const suggestedDc = kind==='maintain'
-    ? Number(targetActor?.getStatistic?.('will')?.dc?.value)||15
-    : 15;
-  const options = skills.map(id => {
-    const statistic = actor.getStatistic(id);
-    return '<option value="' + foundry.utils.escapeHTML(id) + '">' + foundry.utils.escapeHTML(statistic.label) + '</option>';
-  }).join('');
-  const form = [
-    '<div class="pf2e-val-interlude-form">',
-    '<p>' + foundry.utils.escapeHTML(DESCRIPTIONS[kind]) + '</p>',
-    communityField,
-    isCommunity ? '<label>Compétence utilisée <select name="skill">' + options + '</select></label>' : '',
-    '<label>DD décidé par le MJ <input name="dc" type="number" min="5" max="60" value="' + suggestedDc + '" required></label>',
-    '<p class="hint">DD Créer un contact suggérés : 15 courant, 20 spécialisé, 25 difficile, 30 très fermé. Entretenir : DD de Volonté de la personne.</p>',
-    '</div>'
-  ].join('');
-  let choices;
-  try {
-    // Foundry V14: DialogV2 wraps content in its own form. Use the button's
-    // native form elements rather than nesting a legacy Dialog V1 form.
-    choices = await foundry.applications.api.DialogV2.wait({
-      window: {title: LABELS[kind] + ' — ' + actor.name},
-      content: form,
-      rejectClose: false,
-      buttons: [{
-        action: 'roll', label: 'Lancer le test', default: true,
-        callback: (_event, button) => {
-          const elements = button.form.elements;
-          return {
-            target: elements.namedItem('target')?.value?.trim() || '',
-            dc: Number(elements.namedItem('dc')?.value),
-            skill: isCommunity ? elements.namedItem('skill')?.value : skill
-          };
-        }
-      }]
-    });
-  } catch(error) {
-    console.warn('PF2e Val Toolkit | Intermède annulé :', error);
+  if (kind !== "community" && !isHobnobber(actor)) {
+    ui.notifications.warn("Le don Animal social est nécessaire pour cette activité.");
     return;
   }
-  if (!choices) return;
-  if (!choices.target || !Number.isInteger(choices.dc) || choices.dc<5 || choices.dc>60) {
-    ui.notifications.warn('Indiquez un milieu ou une personne et un DD valide.');return;
-  }
-  const statistic = actor.getStatistic?.(choices.skill);
-  if (!statistic?.roll) {ui.notifications.error('Compétence introuvable : '+choices.skill);return;}
-  const note = foundry.utils.escapeHTML(choices.target);
-  const source = foundry.utils.escapeHTML(DESCRIPTIONS[kind]);
   try {
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({actor}),
-      content: '<p><strong>Intermède — ' + LABELS[kind] + '</strong></p><p>Cible : ' + note
-        + '</p><p>' + source + '</p><small>Récompense non automatique : validation et saisie par le MJ dans le wiki.</small>'
-    });
-    await statistic.roll({
-      dc:{value:choices.dc,label:LABELS[kind]},
-      ...(kind==='create' ? {rollMode:'blindroll'} : {})
-    });
-  } catch(error) {
-    console.error('PF2e Val Toolkit | Intermède :',error);
-    ui.notifications.error('Échec du test : '+error.message);
+    if (kind==="create") return await createContact(actor);
+    if (kind==="maintain") return await maintainContact(actor);
+    return await communityService(actor);
+  } catch (error) {
+    console.error("PF2e Val Toolkit | Intermède",error);
+    ui.notifications.error("Intermède : " + error.message);
   }
 }
-export function decorateInterludeExtras(actorOverride = null, root = document) {
-  if (!game.modules.get('pf2e-hud')?.active) return;
-  // In Foundry V14's render hook, root is the pending ApplicationV2 element.
-  // Using it directly avoids racing the HUD's asynchronous DOM replacement.
-  const extras = root.matches?.('[data-sidebar="extras"]')
-    ? root : root.querySelector?.('#pf2e-hud-sidebar [data-sidebar="extras"], [data-sidebar="extras"]');
-  if (!extras) return;
-  const actor = actorOverride || currentActor();
-  const existing = extras.querySelector('.pf2e-val-interlude-shortcuts');
-  if (existing?.dataset.actorUuid === actor?.uuid) return;
-  existing?.remove();
-  if (!isHobnobber(actor) || (!actor.isOwner && !game.user.isGM)) return;
-  const box = document.createElement('div');
-  box.dataset.actorUuid = actor.uuid;
-  box.className='pf2e-val-interlude-shortcuts';
-  const title = document.createElement('strong');
-  title.textContent='Intermèdes — Contacts et réputations';
-  box.append(title);
-  for (const [kind,label] of Object.entries(LABELS)) {
-    const btn=document.createElement('button');
-    btn.type='button';btn.className='pf2e-val-interlude-button';
-    btn.textContent=label;
-    btn.title=DESCRIPTIONS[kind];
-    btn.addEventListener('click',()=>{
-      if (!btn.isConnected || !extras.contains(btn)) return;
-      void openInterlude(actor,kind);
-    });
-    box.append(btn);
-  }
-  extras.append(box);
-}
-// Public API for optional macros dropped into PF2e HUD's supported Extras
-// macros section (instead of inserting HTML into the HUD-managed sidebar).
-export function openInterludeActivity(actor, kind) {
-  if (kind === 'horoscope') {
-    if (actor?.type !== 'character' || (!actor.isOwner && !game.user.isGM)) {
-      ui.notifications.warn('Vous ne pouvez pas lancer cette activité avec ce personnage.');
-      return Promise.resolve();
-    }
-    const statistic = actor.getStatistic?.('occultism');
-    if (!statistic?.roll) {
-      ui.notifications.warn('Compétence introuvable : Occultisme.');
-      return Promise.resolve();
-    }
-    return statistic.roll({skipDialog:true});
-  }
-  if (kind !== 'community' && !isHobnobber(actor)) {
-    ui.notifications.warn('Le don Animal social est nécessaire pour cette activité.');
-    return Promise.resolve();
-  }
-  return openInterlude(actor, kind);
-}
+// Old HUD customization is intentionally disabled: use native Extras macros.
+export function decorateInterludeExtras() {}

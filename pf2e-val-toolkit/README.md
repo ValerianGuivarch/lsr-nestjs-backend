@@ -1499,3 +1499,13 @@ Le socket natif et les contrôles d'interface sont conçus pour une table de con
 Tests : `node pf2e-val-toolkit/tests/cooperative-trials.mjs` et contrôle syntaxique du module. Les tests de la 0.44.35 passent : conduits (toutes les combinaisons 1–6), unicité des séries, permutations, Simon, circuit, pression >100 et durée dépassée, rose fixe, purge, permissions, bornes des obstacles. Validation avec deux comptes réels encore nécessaire : proximité, lecture et fermeture, permissions, activation des lampes, rendu CSS, boutons, reprise et obstacles. Le MJ a confirmé le fond de la salle illustrée et retiré la cloison ; installation du module 0.44.35 vérifiée sur le mini-PC le 28 novembre 2026, migration et rendu effectif après cette mise à jour non confirmés.
 
 Historique Git : [#61 prototype](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/61), [#62 Simon](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/62), [#63 salle illustrée](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/63), [#64 proximité](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/64), [#65 fond Level](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/65), [#66 permissions](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/66), [#67 retours MJ](https://github.com/ValerianGuivarch/lsr-nestjs-backend/pull/67). Les anciennes règles (plafond 100 %, arrêt à l'échéance, rotation périodique, purge maintenue, cloison et anciennes interfaces) sont obsolètes.
+
+
+### 0.44.37 — Intermèdes de Pépin synchronisés avec le wiki
+
+Les macros Extras préexistantes continuent d'appeler `openInterludeActivity(actor, "create" | "maintain" | "community")`.
+**Créer un contact** : nom, description et difficulté (DD 15/20/25/30), un jet public de Diplomatie, puis bouton « Créer le contact » proposé uniquement après réussite. Le carnet est mis à jour automatiquement via l'instance MJ connectée.
+**Entretenir un contact** : liste des contacts avec leur difficulté et DD ; choix de 1 à 4 jets successifs ; +2/+1/0/−1 selon les degrés de réussite, appliqués une seule fois par message de jet.
+**Rendre service à une communauté** : liste des factions visibles et de leurs difficultés depuis le backend, 1 à 4 jets et validation narrative par le MJ avant attribution des points de réputation personnelle.
+
+Une session du MJ doit rester connectée, avec sa clé de synchronisation Foundry déjà configurée. Le joueur ne reçoit pas cette clé et n'a pas de droit d'écriture direct sur l'API du wiki. Les contacts antérieurs sans DD doivent être qualifiés par le MJ avant d'être entretenus. Le carnet wiki affiche les règles et les DD ; les modifications administratives et l'association à une fiche PNJ restent réservées au MJ.

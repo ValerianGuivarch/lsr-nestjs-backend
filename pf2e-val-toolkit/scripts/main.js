@@ -31,6 +31,7 @@ import {
   registerPf2eHudIntegrationSettings
 } from "./pf2e-hud-integration.js";
 import { openInterludeActivity } from "./interlude-actions.js";
+import { initInterludeSync } from "./interlude-sync.js";
 import { initQuickEffects } from "./quick-effects/index.js";
 import { initTargetContext } from "./target-context/index.js";
 import { initPrivateRollCharacterNames } from "./private-roll-names.js";
@@ -94,6 +95,7 @@ Hooks.once("ready", () => {
   initPortraitChatShare();
   initPortraitRemoveBackground();
   initLodgeStashes();
+  initInterludeSync();
   initTargetContext();
   initGeneralActionsBrowser();
   const startupXpReconciliation = initCareerXp();

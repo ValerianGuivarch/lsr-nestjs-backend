@@ -42,3 +42,38 @@ describe('session reputation deltas (not absolute scores)', () => {
     await expect(service.applySessionDeltas([{id:11,delta:1}],'session-number-7')).rejects.toThrow(/invalide/)
   })
 })
+
+
+describe('Difficultés de démarchage des factions', () => {
+  let db: DataSource
+  let service: Pf2ReputationService
+  beforeEach(async () => {
+    db = new DataSource({type:'sqlite',database:':memory:',entities:[],synchronize:false})
+    await db.initialize()
+    service = new Pf2ReputationService(db)
+    await service.onModuleInit()
+  })
+  afterEach(async () => { await db.destroy() })
+
+  it('seeds common by default, specializes the requested networks, and sets difficult groups', async () => {
+    const all=(await service.list(true)).flatMap((group:any)=>group.entries)
+    const dc=(name:string)=>all.find((entry:any)=>entry.name===name).difficultyDc
+    expect(dc('Citadins')).toBe(15)
+    expect(dc('Club du Bunyip')).toBe(20)
+    expect(dc('Consortium Scarnetti')).toBe(20)
+    expect(dc('Ligue mercantile de Pointesable')).toBe(20)
+    expect(dc('Barbiers Sanglants')).toBe(25)
+    expect(dc('Cartel du Sel')).toBe(25)
+    expect(dc('Culte des Attiseurs de Tempêtes')).toBe(25)
+    expect(dc('Ermitage de la Foudre Bénie')).toBe(25)
+    expect(dc('Cirque de Lady Dusklight')).toBe(25)
+  })
+  it('preserves MJ-changed difficulty on subsequent initialization', async () => {
+    const all=(await service.list(true)).flatMap((group:any)=>group.entries)
+    const value=all.find((entry:any)=>entry.name==='Citadins')
+    await service.setDifficulty(value.id,30)
+    await service.onModuleInit()
+    expect((await service.list(true)).flatMap((group:any)=>group.entries).find((entry:any)=>entry.id===value.id).difficultyDc).toBe(30)
+    await expect(service.setDifficulty(value.id,19)).rejects.toThrow()
+  })
+})

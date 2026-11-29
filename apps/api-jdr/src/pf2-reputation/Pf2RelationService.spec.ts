@@ -28,6 +28,27 @@ describe('Carnet de contacts de Pépin', () => {
     await expect(service.catalog(pepin,'Other',false)).rejects.toThrow()
   })
 
+  it('creates a contact only after success, stores difficulty, and prevents reused rolls', async () => {
+    const first = await service.applyFoundryRoll({operation:'create',rollId:'testpf2.first123',name:'Capitaine Bob',description:'Marchand',difficultyDc:20,outcome:'success'})
+    expect(first).toMatchObject({applied:true,score:1})
+    const again = await service.applyFoundryRoll({operation:'create',rollId:'testpf2.first123',name:'Duplicata',description:'',difficultyDc:20,outcome:'success'})
+    expect(again).toMatchObject({applied:false,contactId:first.contactId,score:1})
+    expect((await service.foundryCatalog()).find(row=>row.id===first.contactId)).toMatchObject({name:'Capitaine Bob',score:1,difficultyDc:20})
+    await expect(service.applyFoundryRoll({operation:'create',rollId:'testpf2.bad123',name:'Interdit',description:'',difficultyDc:15,outcome:'failure'})).rejects.toThrow()
+    expect((await service.foundryCatalog()).length).toBe(1)
+  })
+
+  it('maintains +2/+1/0/-1, refuses wrong DC or legacy blank DC', async () => {
+    const created = await service.applyFoundryRoll({operation:'create',rollId:'testpf2.create00',name:'Contact',description:'',difficultyDc:25,outcome:'criticalSuccess'})
+    for (const [i, outcome, score] of [['a','criticalSuccess',3],['b','success',4],['c','failure',4],['d','criticalFailure',3]] as const) {
+      expect(await service.applyFoundryRoll({operation:'maintain',rollId:'testpf2.maintain'+i,contactId:created.contactId,difficultyDc:25,outcome})).toMatchObject({applied:true,score})
+    }
+    await expect(service.applyFoundryRoll({operation:'maintain',rollId:'testpf2.wrong00',contactId:created.contactId,difficultyDc:15,outcome:'success'})).rejects.toThrow()
+    await db.query('INSERT INTO pf2_player_character_relation(player_npc_id,name,description,score) VALUES (?,?,?,?)',[pepin,'Historique','',0])
+    const legacy=(await db.query('SELECT id FROM pf2_player_character_relation WHERE name=?',['Historique']))[0].id
+    await expect(service.applyFoundryRoll({operation:'maintain',rollId:'testpf2.legacy0',contactId:legacy,difficultyDc:15,outcome:'success'})).rejects.toThrow()
+  })
+
   it('allows only visible NPC links and preserves GM-only editing', async () => {
     const contact = {operation:'create',name:'Contact',description:'',score:1}
     await expect(service.change(pepin,{...contact,linkedNpcId:'hidden'},'Admin',true)).rejects.toThrow()

@@ -88,3 +88,11 @@ Consulter la section 0.44.16 du README du toolkit pour les exemples.
 Le don Animal social reste nécessaire aux deux activités de contact ;
 l'activité de service communautaire n'exige pas ce don.
 Aucune donnée de réputation n'est modifiée automatiquement.
+
+## Activités Foundry → carnet de Pépin (29 novembre 2026)
+
+- **Création** : Pépin choisit un nom, une courte description et la difficulté du milieu (Courant DD 15, Spécialisé DD 20, Difficile DD 25, Très fermé DD 30). Après son jet de Diplomatie, **le bouton de création n'est proposé qu'en cas de réussite**. Le contact enregistré obtient +1 et conserve son DD de difficulté ; aucune nouvelle fiche PNJ MJ n'est créée.
+- **Entretien** : Foundry propose les contacts existants avec leur nom et DD, avec la possibilité de lancer 1 à 4 tests à la suite. Réussite critique +2, réussite +1, échec 0, échec critique −1 ; clamp de −50 à +50. Les contacts historiques sans DD doivent être qualifiés par le MJ avant de pouvoir être entretenus via Foundry.
+- **Synchronisation** : l'instance Foundry du MJ vérifie le message de jet PF2e, son auteur, l'Actor et le DD, puis écrit via la clé de relais MJ existante. Le backend applique chaque identifiant de jet une seule fois. La clé secrète n'est jamais envoyée au joueur.
+- **Communauté** : les factions publiques portent désormais une difficulté stockée (défaut Courant 15). Les exceptions définies par le MJ sont attribuées une seule fois lors de la migration. Foundry utilise cette difficulté pour le jet ; la récompense de réputation demeure validée par le MJ en fonction du service.
+- Le wiki explique les trois actions, affiche les DD, reste en lecture pour Pépin et en correction manuelle pour le MJ ; l'association à une fiche PNJ reste réservée au MJ.
