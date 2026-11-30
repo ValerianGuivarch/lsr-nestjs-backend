@@ -2,6 +2,7 @@ import { huntPreyPatch } from "./hunt-prey.js";
 import { merchantTokenPatch } from "./merchant-token.js";
 import { nativeMerchantPatch } from "./native-merchant.js";
 import { levelerFrenchRanksPatch } from "./leveler-french-ranks.js";
+import { levelerFrenchDedicationPatch } from "./leveler-french-dedication.js";
 
 /**
  * Central patch registry.
@@ -13,7 +14,8 @@ export const PATCH_REGISTRY = [
   huntPreyPatch,
   merchantTokenPatch,
   nativeMerchantPatch,
-  levelerFrenchRanksPatch
+  levelerFrenchRanksPatch,
+  levelerFrenchDedicationPatch
 ];
 
 export function initPatches() {

@@ -692,6 +692,16 @@ Le Toolkit installe au démarrage, **uniquement si PF2e Leveler 3.7.9 est actif*
 
 Source : `pf2e-val-toolkit/scripts/patches/leveler-french-ranks.js`. Test reproduisant le bug et vérifiant le correctif : `node pf2e-val-toolkit/tests/leveler-french-ranks.mjs`. **Test interactif de validation** à refaire dans Foundry avec la fiche d'Eryn et le don Assurance après mise à jour du Toolkit. Ne pas éditer les fichiers du module tiers installé directement.
 
+### 15.7 Compatibilité PF2e Leveler — dons de compétence d’archétype traduits (30 novembre 2026)
+
+**Cas confirmé : Yaz Lorok, Danseur soliste / Solo Dancer (niveau 4).** Leveler 3.7.9 charge le don, mais son filtre `filterFeatsByCategory` n’autorise un don avec les traits stables `archetype` + `skill` que si ses prérequis contiennent le mot anglais `Dedication` ou figurent dans les dons supplémentaires reconnus. La traduction française de ce prérequis emploie `Dévouement`, d’où zéro résultat malgré un dévouement acquis et Représentation expert.
+
+Le Toolkit étend sa compatibilité Leveler **sans éditer le module tiers ni les documents Foundry** : uniquement pour la version 3.7.9, il récupère les dons archétype-compétence dont un prérequis contient `Dévouement`, fait évaluer une copie temporaire par le **sélecteur de catégorie d’origine** avec ce mot remplacé par `Dedication`, puis réinsère les documents originaux parmi les dons affichables. Les filtres de niveau, rareté, contenu MJ, type de don et prérequis restent ceux de Leveler. Sont concernés aussi les autres dons d’archétype de compétence traduits, notamment Twirl Through et Fluttering Misdirection. Aucun don n’est accordé automatiquement.
+
+Code : `pf2e-val-toolkit/scripts/patches/leveler-french-dedication.js` ; tests : `node pf2e-val-toolkit/tests/leveler-french-dedication.mjs`. Le patch est **ignoré si Leveler change de version**, pour éviter d’interférer avec une correction officielle. Vérifier en jeu après déploiement sur un emplacement de don de compétence, notamment Solo Dancer de Yaz au niveau 4.
+
+**Autres dépendances aux textes identifiées dans Leveler :** extraction des dons supplémentaires depuis descriptions/journaux d’archétype, heuristiques d’alias `counts as ... dedication`, et parseur de rang (`in/en/dans`, ce dernier déjà couvert par le correctif Eryn). Elles demandent des cas de reproduction spécifiques ; aucune modification générale des prérequis n’est tentée sans preuve, afin de préserver les règles de sélection.
+
 ### Jets privés PF2e — nom du PJ et intitulé (octobre 2026)
 
 Les jets aveugles Foundry V14 n'ont pas nécessairement de propriété `rollMode` exploitable dans le message : ils possèdent `blind: true` et une liste `whisper`. Le précédent correctif `private-roll-names.js` ne reconnaissait donc pas certains jets, laissant le nom du joueur (ex. **Arcady**) dans l'en-tête et la phrase de remplacement.

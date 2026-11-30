@@ -1509,3 +1509,9 @@ Les macros Extras préexistantes continuent d'appeler `openInterludeActivity(act
 **Rendre service à une communauté** : liste des factions visibles et de leurs difficultés depuis le backend, 1 à 4 jets et validation narrative par le MJ avant attribution des points de réputation personnelle.
 
 Une session du MJ doit rester connectée, avec sa clé de synchronisation Foundry déjà configurée. Le joueur ne reçoit pas cette clé et n'a pas de droit d'écriture direct sur l'API du wiki. Les contacts antérieurs sans DD doivent être qualifiés par le MJ avant d'être entretenus. Le carnet wiki affiche les règles et les DD ; les modifications administratives et l'association à une fiche PNJ restent réservées au MJ.
+
+## v0.44.40 — Compatibilité française PF2e Leveler : dons d'archétype-compétence
+
+Le sélecteur Leveler 3.7.9 ne trouvait pas Solo Dancer et des dons similaires en français : le filtre d'archétype cherchait `Dedication` dans les prérequis alors que PF2e les traduit en `Dévouement`. Le Toolkit restaure les candidats dans les catégories « compétence » et « archétype », en laissant les contrôles de niveau, de prérequis et les restrictions de contenu au module d'origine.
+
+Patch léger, sans modification des compendiums ni des fichiers de Leveler, strictement limité à la version testée 3.7.9. Test : `node pf2e-val-toolkit/tests/leveler-french-dedication.mjs`.
