@@ -1,3 +1,5 @@
+import { ROLL_LABELS } from "./roll-privacy.js";
+
 /**
  * French terminology overrides for PF2e 8.3.0.
  *
@@ -45,5 +47,8 @@ export function applyTranslationOverrides() {
   if (game.i18n?.lang !== "fr") return;
 
   patchDictionary(game.i18n.translations);
+  for (const [mode, label] of Object.entries(ROLL_LABELS)) {
+    foundry.utils.setProperty(game.i18n.translations, "CHAT.MODES." + mode, label);
+  }
   patchConfig();
 }

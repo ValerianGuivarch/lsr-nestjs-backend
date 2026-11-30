@@ -1,0 +1,21 @@
+<form autocomplete="off">
+  <p>Choisissez le comportement par défaut des jets de compétence et de perception des personnages joueurs. Le choix reste modifiable dans la fenêtre de jet.</p>
+  <div class="form-group">
+    <label>Mode général</label>
+    <div class="form-fields">
+      <select name="general">{{selectOptions generalChoices selected=general}}</select>
+    </div>
+    <p class="hint">Défaut PF2e : aucune modification. Public : les jets concernés sont publics, sauf les exceptions ci-dessous.</p>
+  </div>
+  <hr>
+  {{#each categories}}
+    <div class="form-group">
+      <label>{{label}}</label>
+      <div class="form-fields">
+        <select name="{{key}}" data-privacy-exception>{{selectOptions ../modes selected=value}}</select>
+      </div>
+    </div>
+  {{/each}}
+  <p class="hint">Les exceptions sont actives uniquement en mode Public. Les jets rapides sans fenêtre, les attaques, sauvegardes, dégâts, initiatives et jets de PNJ restent gérés par PF2e.</p>
+  <button type="submit"><i class="fas fa-save"></i> Enregistrer</button>
+</form>

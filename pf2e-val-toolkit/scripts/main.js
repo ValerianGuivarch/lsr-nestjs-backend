@@ -10,6 +10,7 @@ import { initEncounterBuilder } from "./improvisation/encounter-builder.js";
 import { initQuickNpc } from "./improvisation/quick-npc.js";
 import { initPatches } from "./patches/index.js";
 import { initGeneralActionsBrowser } from "./actions-browser/index.js";
+import { registerRollPrivacySettings, initRollPrivacy } from "./roll-privacy.js";
 import { applyTranslationOverrides } from "./translation-overrides.js";
 import {
   initPortraitTokenSync,
@@ -54,6 +55,7 @@ Hooks.once("init", () => {
   console.log("PF2e Val Toolkit | Initialisation");
   applyTranslationOverrides();
   registerGuidedActionSettings();
+  registerRollPrivacySettings();
   registerCareerXpSettings();
   registerActivePartySettings();
   registerTokenNamingSettings();
@@ -92,6 +94,7 @@ Hooks.once("ready", () => {
   initOutcomeEffects();
   initEarnIncomeCoins();
   initPrivateRollCharacterNames();
+  initRollPrivacy();
   initPortraitChatShare();
   initPortraitRemoveBackground();
   initLodgeStashes();
