@@ -52,7 +52,7 @@ _Aucun élément documenté à ce stade._
 - **Sali** : sœur de Vaga, livrée comme tribut à des représentants de Mzali ; sort actuel inconnu.
 - **Sirka Venn** : Éclaireur ayant enquêté sur la Ménagerie Céleste et aidé Vaga et d'autres artistes à s'enfuir ; lien direct avec la Société.
 - **Maîtresse Dusklight** dirige la Ménagerie Céleste, charismatique en public mais abusive envers artistes et animaux.
-- Le **Cirque des Merveilles Vagabondes** réunit notamment **Myron “Thunder” Stendhal**, **le Professeur**, **Elizia Pumperknickle** (avec Mister Tickles) et **Mordaine la Magicienne**.
+- Le **Cirque des Merveilles Vagabondes** réunit notamment **Myron “Thunder” Stendhal**, **le Professeur**, **Ilia Pumperknickle** (avec Monsieur Chatouille) et **Mordaine la Magicienne**.
 
 ---
 

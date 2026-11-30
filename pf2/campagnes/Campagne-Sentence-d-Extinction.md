@@ -147,3 +147,19 @@ Le catalogue existant distingue les périodes jouables des six tomes ; conserver
 - Ne consigner les scènes comme **jouées** qu'après confirmation du MJ.
 
 Les informations métier (lieux, factions, PNJ), les séances et la progression effective relèvent de **SQLite** ; les fiches mécaniques relèvent de **Foundry**. Cette fiche conserve les décisions narratives, pistes et distinctions canon/adaptation.
+
+## Référentiel des deux cirques — 29 novembre 2026
+
+Factions MJ permanentes créées en SQLite : **Merveilles Vagabondes** et **Ménagerie Céleste**. Les fiches existantes sont réutilisées, sans publication wiki ou Discord.
+
+Merveilles : le Professeur Zarlian Kyosophus (coordination), Myron « Thunder » Stendhal (fondateur décédé, membre historique), Mordaine la Magicienne et son assistant Hod, Ilia Pumperknickle (anciennement Elizia, même identifiant et relations) et Monsieur Chatouille, Bardolph (ours grizzly), Axel (apprenti Monsieur Loyal), Kiro Kanbali (tengu) et Doran Kanbali (orc), frères adoptifs acrobates. Le nom Kanbali provient de la famille des cinq funambules du tome 1 ; les deux prénoms, ascendances et leur duo sont des choix MJ, tout comme la formation d’Axel à la présentation.
+
+Les Merveilles du quotidien : Hesper et Meitas Jaxis, Gidarron Elbus, Tahala Roadwatcher et Cubby (beagle éveillé). Ils appartiennent aux Merveilles, pas à la Ménagerie. Le Grand Fortunato, ancien dresseur de Bardolph, est mort avant la fondation ; pas un artiste actif.
+
+Ménagerie : Madame Dusklight, Daring Danika, Viktor Volkano et Jellico Bounce-Bounce, quatre fiches existantes.
+
+Sources : tome 1, pp. 7–12 (artistes, Axel, Kanbali, Hod, Bardolph), p. 17 (Merveilles du quotidien). Les portraits existants ont été conservés ; portraits absents et Actors Foundry restent à préparer. Les deux modules du Festival Radieux ont été mis à jour dans les préparations et modèles indépendamment pour préserver les retouches du MJ (révision 14 des préparations). Sauvegarde privée `cirques-factions-20261129-114848.json`.
+
+### Distribution active simplifiée — décision MJ du 29 novembre
+
+Le Professeur, Axel, Mordaine (rousse bouclée), Ilia (apparence tianaise, avec Monsieur Chatouille, grand boa constricteur), Bardolph (ours au petit chapeau), Doran et **Hiro** Kanbali (portrait commun), Barnabé Pompom (clown, nom proposé). Myron demeure membre historique décédé. Hod, Hesper, Meitas, Gidarron, Tahala et Cubby sont retirés de la faction et de la distribution active ; leurs fiches globales et références historiques sont conservées. Les deux frères et le boa conservent leurs fiches permanentes, mais ne sont pas présentés séparément. Ménagerie Céleste inchangée. Portraits générés à importer dans les assets Foundry.

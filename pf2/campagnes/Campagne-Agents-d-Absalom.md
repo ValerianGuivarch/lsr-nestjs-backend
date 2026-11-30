@@ -346,3 +346,11 @@ Dernière décision du 28 novembre : poison remplacé par Nauséeux (nom vérifi
 Confirmation MJ : Éos voit le vieux renard ; Eryn sa grand-mère astrologue. Les quatre apparences sont définitives pour cette préparation (partie 2 révision 12).
 
 Révision de relecture du soir : partie 1 et partie 2 révision 13, modèles synchronisés. Sauvegarde `festival-partie1-relecture-20261128-191602.json`. Statuts de checklist inchangés ; tâches restantes actualisées. Les anciennes propositions retirées du conducteur restent en historique Git et sauvegarde, non à jouer.
+
+## Distribution des cirques — 29 novembre 2026
+
+Les deux factions permanentes et la distribution sont documentées dans [Sentence d’Extinction](Campagne-Sentence-d-Extinction.md#référentiel-des-deux-cirques--29-novembre-2026). Les deux scènes de démonstration du Festival comportent les fiches liées des 14 membres actifs des Merveilles Vagabondes et des quatre membres de la Ménagerie Céleste. Myron demeure dans la faction comme membre historique décédé, pas comme participant aux spectacles. Axel présente les numéros, les frères Kiro (tengu) et Doran (orc) Kanbali assurent les acrobaties, Mordaine et Hod gèrent le numéro d’évasion, Ilia et Monsieur Chatouille présentent les serpents, Bardolph peut participer. Le Professeur coordonne ; les artistes du spectacle annexe peuvent être rencontrés dans les coulisses. Modèles et préparations modifiés séparément pour préserver les retouches MJ. Révisions des préparations : 14.
+
+### Distribution resserrée — révision 15
+
+Les deux modules du Festival et leurs modèles comportent désormais sept blocs Merveilles : Professeur, Mordaine, Ilia avec Monsieur Chatouille, Doran et Hiro ensemble, Bardolph, Axel, Barnabé Pompom (clown). Les quatre rivaux sont inchangés. Les artistes secondaires ont été retirés des conducteurs et de la faction active sans supprimer leur historique. Aucun Actor ni portrait importé. Sauvegarde privée `cirque-distribution-20261129-121842.json`.
