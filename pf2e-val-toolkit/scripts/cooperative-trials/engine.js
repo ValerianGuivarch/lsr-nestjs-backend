@@ -109,8 +109,8 @@ export function apply(state,action,now) {
       else error("Erreur critique de quintessence — orientation");
     }
   }else if(module==="pressure"&&value==="purge"&&now>=s.purgeReady){
-    const first=!s.rewarded.pressure;reward(s,"pressure",now);
-    if(!first)change(s,-10,"Purge de quintessence",now);
+    s.solved.pressure=true;s.rewarded.pressure=true;
+    change(s,-5,"Purge de quintessence",now);
     s.purgeReady=now+60000;
   }
   finish(s,now);return s;

@@ -17,7 +17,6 @@ const statusLabels={running:"En cours",paused:"En pause",success:"Stabilisé",fa
 const send=data=>game.socket.emit(CHANNEL,data);
 function getSaved(){return game.settings.get(NS,KEY);}
 function runSerial(fn){queue=queue.then(fn).catch(e=>{console.error("Épreuves coopératives",e);ui.notifications.error("Épreuve : "+e.message);});return queue;}
-function role(id,s){return game.users.get(id)?.isGM||id===s.operatorId?"operator":"expert";}
 function near(note,userId,tokenId) {
  const user=game.users.get(userId),scene=note?.parent;
  if(!scene||!user||!user.active)return false;
@@ -144,7 +143,7 @@ async function grantManuals(s) {
 function canReadManual(note){
  return !!note&&canvas.scene?.id===note.parent?.id&&view?.sceneId===note.parent.id&&
  ["running","paused"].includes(view.status)&&Object.hasOwn(MANUALS,noteManual(note)??"")&&
- (game.user.isGM||game.user.id!==view.operatorId)&&!!selectedNear(note);
+ !!selectedNear(note);
 }
 async function chat(label,pressure,delta=0,error=false){
  const color=error?"#b83e3e":"inherit";
@@ -162,7 +161,7 @@ async function persist(next,announce=true) {
 function publish(target=null) {
  if(!authority)return;
  for(const u of game.users.filter(u=>u.active&&(!target||u.id===target))){
-  const v=u.isGM?{...playerState(authority,true),...playerState(authority,false),mazePos:authority.mazePos}:playerState(authority,role(u.id,authority)==="operator");
+  const v={...playerState(authority,true),...playerState(authority,false),...(u.isGM?{mazePos:authority.mazePos}:{})};
   if(u.id===game.user.id){view=v;refresh();}
   else send({kind:"view",to:u.id,from:game.user.id,view:v});
  }
@@ -170,14 +169,12 @@ function publish(target=null) {
 async function start(data){
  if(!hasAuthority()||!trialScene())throw Error("Activez une scène d’épreuves et utilisez le MJ actif.");
  const old=getSaved();if(["running","paused"].includes(old?.status))throw Error("Arrêtez d’abord l’épreuve précédente.");
- const op=game.users.get(data.operator);
- if(!op?.active)throw Error("Choisissez un opérateur connecté.");
  const duration=Math.max(60,Math.min(1800,Number(data.duration)||600));
  const interval=Math.max(10,Math.min(120,Number(data.interval)||30));
  const increment=Math.max(1,Math.min(20,Number(data.increment)||5));
  const seq=[...SIMON_COLORS];for(let k=seq.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[seq[k],seq[j]]=[seq[j],seq[k]];}
  while(seq.length<12)seq.push(SIMON_COLORS[Math.floor(Math.random()*SIMON_COLORS.length)]);
- const config={duration,interval,increment,operatorId:op.id,sceneId:canvas.scene.id,sessionId:foundry.utils.randomID(),simonSequence:seq,...makePuzzleConfig()};
+ const config={duration,interval,increment,sceneId:canvas.scene.id,sessionId:foundry.utils.randomID(),simonSequence:seq,...makePuzzleConfig()};
  await upgradeRoom(canvas.scene);
  await grantManuals({sceneId:config.sceneId});
  const s=initialState(clock(),config);
@@ -201,7 +198,7 @@ function stationModule(id){return id?.startsWith("simon-")?"simon":id;}
 function canAct(note,userId,tokenId,s){
  if(!note||note.parent.id!==s.sceneId||!near(note,userId,tokenId))return false;
  const st=noteStation(note);if(!st)return false;
- return game.users.get(userId)?.isGM || (st==="pressure"?role(userId,s)==="expert":role(userId,s)==="operator");
+ return true;
 }
 async function accept(msg){
  if(!hasAuthority())return;
@@ -261,15 +258,12 @@ function gmHtml(){
  let html='<p><b>Scène :</b> '+esc(canvas.scene?.name||"Aucune")+'</p>';
  if(s)html+='<div class="val-trial-dashboard"><div class="val-trial-meter"><b>PRESSION '+s.pressure+' %</b><div class="val-trial-track"><i style="width:'+Math.min(100,s.pressure)+'%"></i></div></div><div class="val-trial-clock"><span data-time>'+timeLabel(s)+'</span></div></div><p><b>'+esc(statusLabels[s.status])+'</b> · Erreurs '+s.errors+'</p><ul class="val-trial-status-list">'+MODULES.map(m=>'<li>'+esc(LABELS[m])+' : '+(s.solved[m]?"stabilisé":"à résoudre")+" — "+esc(details[m])+'</li>').join("")+'</ul>';
  if(active)return html+'<div class="val-trial-buttons">'+btn("−10","adjust","-10",s.status!=="running")+btn("+5","adjust","5",s.status!=="running")+btn(s.status==="paused"?"Reprendre":"Pause",s.status==="paused"?"resume":"pause")+btn("Résoudre (MJ)","resolve")+btn("Arrêter","stop")+'</div>';
- const users=game.users.filter(u=>u.active).sort((a,b)=>Number(a.isGM)-Number(b.isGM));
- return html+'<form data-start-form><label>Opérateur <select name="operator">'+users.map(u=>'<option value="'+esc(u.id)+'" '+(!u.isGM?"":"")+'>'+esc(u.name)+(u.isGM?" (MJ test)":"")+'</option>').join("")+'</select></label><label>Durée indicative (s) <input name="duration" type="number" value="600" min="60" max="1800"></label><label>Intervalle (s) <input name="interval" type="number" value="30" min="10" max="120"></label><label>Hausse par intervalle <input name="increment" type="number" value="5" min="1" max="20"></label></form><div class="val-trial-buttons">'+btn("Démarrer","start","",!trialScene())+btn("Créer une salle","create")+btn("Créer salle illustrée","create-map")+(canvas.scene?.getFlag(NS,"cooperativePreset")==="illustrated"?btn("Réparer le fond","repair-map"):"")+(trialScene()?btn("Actualiser les repères et obstacles","upgrade-room"):"")+'</div><p class="hint">Créer la salle, placer les PJ, puis démarrer. Un seul opérateur ; les autres joueurs connectés reçoivent les manuels.</p>';
+ return html+'<form data-start-form><label>Durée indicative (s) <input name="duration" type="number" value="600" min="60" max="1800"></label><label>Intervalle (s) <input name="interval" type="number" value="30" min="10" max="120"></label><label>Hausse par intervalle <input name="increment" type="number" value="5" min="1" max="20"></label></form><div class="val-trial-buttons">'+btn("Démarrer","start","",!trialScene())+btn("Créer une salle","create")+btn("Créer salle illustrée","create-map")+(canvas.scene?.getFlag(NS,"cooperativePreset")==="illustrated"?btn("Réparer le fond","repair-map"):"")+(trialScene()?btn("Actualiser les repères et obstacles","upgrade-room"):"")+'</div><p class="hint">Créer la salle, placer les PJ, puis démarrer. Tous les joueurs peuvent utiliser les mécanismes et consulter les manuels à proximité.</p>';
 }
 function consoleHtml(note){
  const s=view,id=noteStation(note);
  if(!s||s.sceneId!==note.parent.id)return "<p>Attendez le lancement par le MJ.</p>";
  if(s.status!=="running")return "<p>"+esc(statusLabels[s.status])+"</p>";
- const op=game.user.isGM||game.user.id===s.operatorId;
- if((id==="pressure"?op&&!game.user.isGM:!op))return "<p>Ce mécanisme appartient à l’autre équipe.</p>";
  let html='<div class="val-trial-instrument"><div class="val-trial-heading"><span>'+esc(LABELS[stationModule(id)])+'</span><b class="'+(s.solved[stationModule(id)]?"is-solved":"")+'">'+(s.solved[stationModule(id)]?"STABILISÉ":"EN SERVICE")+'</b></div><div class="val-trial-meter"><b>PRESSION '+s.pressure+' %</b><div class="val-trial-track"><i style="width:'+Math.min(100,s.pressure)+'%"></i></div></div>';
  const close='</div>';
  if(id==="conduits"){
@@ -281,7 +275,7 @@ function consoleHtml(note){
  }
  if(id==="maze"){
   const feedback={initial:"En attente d’une direction",move:"Déplacement accepté",wall:"Obstacle — déplacement refusé",reset:"Retour au point de départ",success:"Circuit stabilisé"}[s.solved.maze?"success":s.mazeFeedback??"initial"];
-  return html+'<div class="val-trial-direction-status '+(s.mazeFeedback==="wall"?"is-error":s.solved.maze?"is-success":"")+'" role="status"><i></i>'+esc(feedback)+'</div>'+(s.solved.maze?'':'<div class="val-trial-dpad" style="display:grid;grid-template-columns:repeat(3, minmax(0,1fr));grid-template-rows:repeat(3,72px);gap:6px;width:240px;max-width:100%;margin:8px auto">'+[["↑","U","Nord"],["←","L","Ouest"],["↓","D","Sud"],["→","R","Est"]].map(([arrow,v,label],k)=>'<button style="grid-area:'+["1/2","2/1","3/2","2/3"][k]+';display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;height:100%" type="button" data-action="value" data-value="'+v+'" aria-label="'+label+'"><span style="font-size:30px;line-height:1">'+arrow+'</span><small style="font-size:10px">'+label+'</small></button>').join("")+'<div class="val-trial-dpad-center" style="grid-area:2/2;display:grid;place-items:center;border:1px solid #9c895d;border-radius:50%" aria-hidden="true"><span style="font-size:24px;color:#d7bd75">◆</span></div></div><div class="val-trial-reset">'+btn("↺ Réinitialiser en position initiale","value","reset")+'</div><p class="val-trial-direction-hint">Suivez les directions données par les experts.</p>')+close;
+  return html+'<div class="val-trial-direction-status '+(s.mazeFeedback==="wall"?"is-error":s.solved.maze?"is-success":"")+'" role="status"><i></i>'+esc(feedback)+'</div>'+(s.solved.maze?'':'<div class="val-trial-dpad" style="display:grid;grid-template-columns:repeat(3, minmax(0,1fr));grid-template-rows:repeat(3,72px);gap:6px;width:240px;max-width:100%;margin:8px auto">'+[["↑","U","Nord"],["←","L","Ouest"],["↓","D","Sud"],["→","R","Est"]].map(([arrow,v,label],k)=>'<button style="grid-area:'+["1/2","2/1","3/2","2/3"][k]+';display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;height:100%" type="button" data-action="value" data-value="'+v+'" aria-label="'+label+'"><span style="font-size:30px;line-height:1">'+arrow+'</span><small style="font-size:10px">'+label+'</small></button>').join("")+'<div class="val-trial-dpad-center" style="grid-area:2/2;display:grid;place-items:center;border:1px solid #9c895d;border-radius:50%" aria-hidden="true"><span style="font-size:24px;color:#d7bd75">◆</span></div></div><div class="val-trial-reset">'+btn("↺ Réinitialiser en position initiale","value","reset")+'</div><p class="val-trial-direction-hint">Consultez le manuel et coopérez avec vos compagnons.</p>')+close;
  }
  if(id==="dial"){
   const d=DIALS[s.dialIndex];
@@ -289,7 +283,7 @@ function consoleHtml(note){
  }
  if(id==="pressure"){
   const ready=clock()>=s.purgeReady;
-  return html+'<p class="val-trial-readout" data-purge-status>'+(ready?"Prêt à purger":"Recharge en cours")+'</p><div class="val-trial-purge" style="display:grid;grid-template-columns:1fr">'+btn("PURGE · −10 points","value","purge",!ready)+'</div><p>Réamorçage : 60 secondes.</p>'+close;
+  return html+'<p class="val-trial-readout" data-purge-status>'+(ready?"Prêt à purger":"Recharge en cours")+'</p><div class="val-trial-purge" style="display:grid;grid-template-columns:1fr">'+btn("PURGE · −5 points","value","purge",!ready)+'</div><p>Réamorçage : 60 secondes.</p>'+close;
  }
  return html+close;
 }
@@ -319,8 +313,7 @@ function openConsole(note,type="console"){
 }
 function renderSimon(){
  if(!trialScene()||!view||view.sceneId!==canvas.scene?.id)return;
- const op=game.user.isGM||game.user.id===view.operatorId;
- const visual=op?simonVisual(view,clock()):{lit:[]};
+ const visual=simonVisual(view,clock());
  for(const n of canvas.notes?.placeables??[]){
   const id=noteStation(n.document);
   if(!/^simon-[RBJV]$/.test(id??""))continue;
@@ -336,11 +329,11 @@ function noteClick(note){
  if(!st&&!manual)return;
  if(!selectedNear(doc)){ui.notifications.warn("Approchez et sélectionnez votre personnage.");return false;}
  if(manual){
-  if(!canReadManual(doc)){ui.notifications.warn("Manuel réservé aux experts : approchez et sélectionnez votre personnage (1,5 case).");return false;}
+  if(!canReadManual(doc)){ui.notifications.warn("Approchez et sélectionnez votre personnage (1,5 case).");return false;}
   openConsole(doc,"manual");return false;
  }
  if(!view||view.sceneId!==doc.parent.id){ui.notifications.warn("Attendez le lancement de l’épreuve.");return false;}
- if(!game.user.isGM&&!canAct(doc,game.user.id,selectedNear(doc)?.id,view)){ui.notifications.warn("Ce mécanisme n’est pas accessible à votre rôle.");return false;}
+ if(!game.user.isGM&&!canAct(doc,game.user.id,selectedNear(doc)?.id,view)){ui.notifications.warn("Approchez et sélectionnez votre personnage pour utiliser ce mécanisme.");return false;}
  if(st.startsWith("simon-"))command(doc,"");else openConsole(doc);
  return false;
 }
