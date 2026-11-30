@@ -18,7 +18,8 @@ Avant toute intervention sur `/home/valou/services`, appliquer les [conventions 
 
 ## Développement : règles permanentes
 
-- Petits changements : commit directement sur `main` après tests ; réserver les PR aux fonctionnalités importantes.
+- **Par défaut : commit et push directement sur `main`**, après avoir récupéré et vérifié la dernière version distante, préservé les modifications concurrentes et effectué les vérifications adaptées. Cela inclut les corrections courantes, les fichiers Markdown, les préparations de campagne et leurs mises à jour documentaires. Avec le connecteur GitHub, écrire directement sur `main` avec le SHA courant du fichier.
+- **Réserver les branches et PR aux gros changements importants ou risqués** (architecture, migrations, fonctionnalités conséquentes, réorganisations majeures). Ne pas créer de PR pour une modification documentaire courante. Si le risque justifie une PR, expliquer pourquoi. Ne jamais forcer un push ni écraser un changement concurrent. En cas de conflit, relire la version actuelle et intégrer les modifications complémentaires avant de valider.
 - En cas de blocage, le signaler clairement et demander une décision avant toute solution alternative.
 - Portail MJ/admin : modèle de confiance entre amis, aucun ajout de clé, de code d'accès ou de contrôle supplémentaire. Les joueurs savent ne pas consulter l'administration. Les secrets et accès techniques des services restent inchangés.
 
