@@ -72,7 +72,7 @@ Hooks.once("init", () => {
   initCreatureIndex();
   initEncounterBuilder();
   initQuickNpc();
-  // Register last: collect the four toolkit buttons into a separate MJ category.
+  // Register last: collect the toolkit buttons into a separate MJ category.
   registerCooperativeTrials();
   initMJSceneControls();
 });

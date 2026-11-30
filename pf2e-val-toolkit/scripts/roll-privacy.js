@@ -123,11 +123,24 @@ export function registerRollPrivacySettings() {
       await game.settings.set(MODULE_ID, SETTING, next);
     }
   }
-  game.settings.registerMenu(MODULE_ID, "rollPrivacyMenu", {
-    name: "Gestion des jets privés",
-    label: "Configurer les jets privés",
-    hint: "Visibilité initiale des jets de compétence et de perception des PJ.",
-    icon: "fas fa-eye-slash", type: RollPrivacyConfig, restricted: true
+  // Registered during init, before the existing MJ toolbar collects tools.
+  // Keep the world setting and the same form; no second settings menu.
+  let config;
+  Hooks.on("getSceneControlButtons", controls => {
+    if (!game.user?.isGM || !controls.tokens?.tools) return;
+    controls.tokens.tools.pf2eValRollPrivacy = {
+      name: "pf2eValRollPrivacy",
+      title: "Gestion des jets privés",
+      icon: "fa-solid fa-eye-slash",
+      order: Object.keys(controls.tokens.tools).length,
+      button: true,
+      visible: true,
+      onChange: () => {
+        if (!game.user?.isGM) return;
+        config ??= new RollPrivacyConfig();
+        config.render(true);
+      }
+    };
   });
 }
 

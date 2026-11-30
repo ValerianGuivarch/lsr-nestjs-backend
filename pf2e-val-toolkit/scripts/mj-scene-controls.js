@@ -1,4 +1,4 @@
-/** Dedicated MJ toolbar for the four existing PF2e Val Toolkit scene tools.
+/** Dedicated MJ toolbar for the existing PF2e Val Toolkit scene tools.
  * Runs after their individual getSceneControlButtons callbacks, so actions
  * remain owned by the original modules and are never duplicated in Tokens.
  */
@@ -7,7 +7,8 @@ export const MJ_TOOLS = [
   'pf2eValActiveParty',
   'pf2eValQuickNpc',
   'pf2eValImprovise',
-  'pf2eValCooperative'
+  'pf2eValCooperative',
+  'pf2eValRollPrivacy'
 ];
 
 export function moveToolsToMJ(controls) {

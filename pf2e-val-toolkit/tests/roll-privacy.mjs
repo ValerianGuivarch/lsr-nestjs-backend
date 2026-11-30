@@ -44,24 +44,32 @@ handler(app,html);
 assert.equal(select.value,"self");
 assert.equal(app.context.messageMode,"self");
 
-let current=settings,menu,registered;
+let current=settings,registered,sceneHook,form,renderCount=0;
 globalThis.game={user:{isGM:true},settings:{
   register:(m,k,data)=>{registered=data},
-  registerMenu:(m,k,data)=>{menu=data},
+  registerMenu:()=>{throw new Error("No duplicate settings menu")},
   get:()=>current,set:async(m,k,v)=>{current=v}
 },i18n:{lang:"fr",translations:{}}};
+globalThis.Hooks={on:(name,fn)=>{assert.equal(name,"getSceneControlButtons");sceneHook=fn}};
 globalThis.CONFIG={PF2E:{skills:{thievery:{label:"Vol"}}}};
 globalThis.foundry={appv1:{api:{FormApplication:class{
   static get defaultOptions(){return {}}
   activateListeners(){}
+  render(force){assert.equal(force,true);form=this;renderCount++}
 }}},utils:{mergeObject:(a,b)=>({...a,...b}),setProperty:(o,path,v)=>{
   const keys=path.split("."); const last=keys.pop();
   for(const key of keys)o=o[key]??={};
   o[last]=v;
 }}};
 registerRollPrivacySettings();
-assert.equal(registered.scope,"world");assert.equal(menu.restricted,true);
-const form=new menu.type();
+assert.equal(registered.scope,"world");
+const controls={tokens:{tools:{}}};
+sceneHook(controls);
+const tool=controls.tokens.tools.pf2eValRollPrivacy;
+assert.equal(tool.title,"Gestion des jets privés");
+assert.equal(tool.button,true);
+tool.onChange();const first=form;tool.onChange();
+assert.equal(form,first);assert.equal(renderCount,2);
 assert.equal(form.getData().categories.length,3);
 const children=[{disabled:false},{disabled:false},{disabled:false}];
 let onchange;
@@ -73,6 +81,10 @@ await form._updateObject(null,{general:"native",recall:"public"});
 assert.equal(current.general,"native");assert.equal(current.recall,"gm");
 game.user.isGM=false;await form._updateObject(null,{general:"public"});
 assert.equal(current.general,"native");
+const playerControls={tokens:{tools:{}}};
+sceneHook(playerControls);
+assert.equal(playerControls.tokens.tools.pf2eValRollPrivacy,undefined);
+tool.onChange();assert.equal(renderCount,2);
 applyTranslationOverrides();
 assert.deepEqual(game.i18n.translations.CHAT.MODES,ROLL_LABELS);
 assert.equal(CONFIG.PF2E.skills.thievery.label,"Larcin");

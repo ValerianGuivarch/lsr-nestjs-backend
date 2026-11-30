@@ -22,4 +22,4 @@ const noGM = {tokens:{tools:{...controls.pf2eValMJ.tools}}};
 game.user.isGM = false;
 moveToolsToMJ(noGM);
 assert.equal(noGM.pf2eValMJ, undefined, 'no MJ section for players');
-console.log('OK: all four toolkit buttons in MJ section, callbacks and permissions retained');
+console.log('OK: all toolkit buttons in MJ section, callbacks and permissions retained');
