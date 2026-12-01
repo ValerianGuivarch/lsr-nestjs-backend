@@ -16,6 +16,7 @@ const oldConsoleError=console.error;console.error=()=>{};
 const notifications = {info:[],warn:[],error:[]};
 const formResults = [];
 const outcomeQueue = [];
+const recoveryChoices = [];
 const recordedRolls = [];
 const requests = [];
 const records = [];
@@ -32,9 +33,10 @@ const actor = {
       const outcome=outcomeQueue.shift() || "success";
       const message={
         id:"msg" + String(recordedRolls.length).padStart(6,"0"),
-        speaker:{actor:actor.id},user:{id:"gm"},timestamp:Date.now(),
+        speaker:{actor:actor.id},author:{id:"gm",name:"MJ"},timestamp:Date.now(),
         rolls:[{total:23}],isRoll:true,
-        flags:{pf2e:{context:{dc:config.dc,outcome}}}
+        flags:{pf2e:{context:{type:"skill-check",dc:config.dc,outcome,origin:{actor:actor.uuid},options:["check:statistic:diplomacy"]}}},
+        async setFlag(scope,key,value){this.flags[scope]??={};this.flags[scope][key]=value;}
       };
       messages.push(message);
       return message;
@@ -64,6 +66,7 @@ globalThis.foundry={
   applications:{api:{DialogV2:{wait:async cfg=>{
     assert.ok(!cfg.content.includes("<form"), "V14: no nested <form>");
     if (cfg.buttons.some(b=>b.action==="create")) return true;
+    if (cfg.buttons.some(b=>b.action==="recover")) return recoveryChoices.shift() ?? "new";
     return formResults.shift();
   }}}}
 };
@@ -92,6 +95,9 @@ globalThis.fetch=async (url,options={})=>{
   throw Error("unexpected URL: " + url);
 };
 sync.initInterludeSync();
+assert.equal(sync.interludeAuthorId({author:{id:"eric"}}),"eric");
+assert.equal(sync.interludeAuthorId({user:{id:"eric"}}),"eric");
+assert.equal(sync.interludeAuthorId({user:"eric"}),"eric");
 
 // A successful contact check offers the confirmation button and persists only once.
 formResults.push({name:"Capitaine Bob",description:"Marchand côtier",dc:20});
@@ -109,6 +115,45 @@ outcomeQueue.push("failure");
 await actions.openInterludeActivity(actor,"create");
 assert.equal(records.length,1);
 assert.ok(notifications.warn.some(m=>m.includes("aucun contact")));
+
+// A real Foundry v14-style unrecorded check (author, not user) is recoverable
+// without consuming another activity or asking for another d20.
+const oldRoll = {
+  id:"realcheck1",speaker:{actor:actor.id},author:{id:"gm",name:"MJ"},
+  timestamp:Date.now(),rolls:[{total:26}],isRoll:true,
+  flags:{pf2e:{context:{type:"skill-check",dc:{value:20,label:"Créer un contact"},
+    outcome:"success",origin:{actor:actor.uuid},options:["check:statistic:diplomacy"]}}},
+  async setFlag(scope,key,value){this.flags[scope]??={};this.flags[scope][key]=value;}
+};
+messages.push(oldRoll);
+recoveryChoices.push("recover");
+formResults.push({name:"Contact du jet précédent",description:"Récupéré",dc:20});
+const rollCountBeforeRecovery=recordedRolls.length;
+await actions.openInterludeActivity(actor,"create");
+assert.equal(recordedRolls.length,rollCountBeforeRecovery);
+assert.equal(records.length,2);
+assert.equal(records[1].name,"Contact du jet précédent");
+assert.equal(oldRoll.flags["pf2e-val-toolkit"].pepinContactApplied,true);
+
+// A successful unrelated roll cannot be relabeled as "Créer un contact".
+const otherRoll = {...oldRoll,id:"unrelated-roll",flags:{pf2e:{context:{...oldRoll.flags.pf2e.context,
+  dc:{value:20,label:"Test ordinaire"}}}}};
+messages.push(otherRoll);
+await assert.rejects(sync.interludeRequest(actor,"apply",{
+  kind:"create",recovery:true,messageId:otherRoll.id,name:"Contact interdit",
+  description:"",difficultyDc:20
+}),/création d'un contact/i);
+assert.equal(records.length,2);
+
+// A roll of a different actor cannot be accepted, even if renamed as an interlude.
+const forgedRoll = {...oldRoll,id:"actor-forged",flags:{pf2e:{context:{...oldRoll.flags.pf2e.context,
+  origin:{actor:"Actor.other"}}}}};
+messages.push(forgedRoll);
+await assert.rejects(sync.interludeRequest(actor,"apply",{
+  kind:"create",recovery:true,messageId:forgedRoll.id,name:"Contact interdit",
+  description:"",difficultyDc:20
+}),/Diplomatie de Pépin/i);
+assert.equal(records.length,2);
 
 // A successful + a critical + a critical failure, three independent rolls.
 formResults.push({contactId:1,count:3});
@@ -133,7 +178,7 @@ assert.ok(requests[0].content.includes("valide") || requests[0].content.includes
 
 // Other characters cannot use the contacts action, even with the feat.
 await actions.openInterludeActivity({...actor,uuid:"Actor.other"},"create");
-assert.equal(records.length,1);
+assert.equal(records.length,2);
 const withoutFeat={...actor,items:[]};
 await actions.openInterludeActivity(withoutFeat,"maintain");
 assert.ok(notifications.warn.some(m=>m.includes("Animal social")));

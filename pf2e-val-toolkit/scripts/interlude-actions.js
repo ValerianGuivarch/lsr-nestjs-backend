@@ -1,6 +1,8 @@
 // Activities in Foundry. Existing wiki content remains the source of truth.
-import { interludeRequest, interludeOutcome } from "./interlude-sync.js";
+import { interludeRequest, interludeOutcome, interludeAuthorId } from "./interlude-sync.js";
 
+const MODULE = "pf2e-val-toolkit";
+const RECOVERY_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const LABELS = {
   create: "Créer un contact",
   maintain: "Entretenir un contact",
@@ -47,9 +49,9 @@ async function rollAndCapture(actor, skill, dc, title) {
   if (!statistic?.roll) throw Error("Compétence introuvable : " + skill);
   const before = new Set((game.messages?.contents || []).map(m => m.id));
   await statistic.roll({dc:{value:dc,label:title},skipDialog:true,rollMode:"publicroll"});
-  for (let attempt=0; attempt<12; attempt++) {
+  for (let attempt=0; attempt<50; attempt++) {
     const message = [...(game.messages?.contents || [])].reverse().find(m =>
-      !before.has(m.id) && m.speaker?.actor === actor.id && m.user?.id === game.user.id &&
+      !before.has(m.id) && m.speaker?.actor === actor.id && interludeAuthorId(m) === game.user.id &&
       m.rolls?.length > 0);
     if (message) return message;
     await new Promise(resolve => setTimeout(resolve, 200));
@@ -71,28 +73,73 @@ async function showCreateConfirmation(actor, message, choices, outcome) {
   });
   if (!confirmation) return;
   const result = await interludeRequest(actor,"apply",{
-    kind:"create", messageId:message.id, name:choices.name,
+    kind:"create", recovery:choices.recovery === true,
+    messageId:message.id, name:choices.name,
     description:choices.description, difficultyDc:choices.dc
   });
+  if (result.applied || result.contactId) {
+    try { await message.setFlag?.(MODULE, "pepinContactApplied", true); }
+    catch (error) { console.warn("PF2e Val Toolkit | contact synchronisé, marqueur du chat non enregistré", error); }
+  }
   ui.notifications.info(result.applied ? choices.name + " ajouté au carnet (+1)." :
     "Ce jet a déjà été enregistré dans le carnet.");
+}
+function recoverableContactRoll(actor) {
+  return [...(game.messages?.contents ?? [])].reverse().find(message => {
+    const context = message.flags?.pf2e?.context ?? {};
+    return message.isRoll && message.rolls?.length > 0 &&
+      message.speaker?.actor === actor.id &&
+      interludeAuthorId(message) === game.user.id &&
+      context.type === "skill-check" &&
+      context.dc?.label === "Créer un contact" &&
+      context.origin?.actor === actor.uuid &&
+      context.options?.includes("check:statistic:diplomacy") &&
+      DIFFICULTIES[Number(context.dc.value)] &&
+      ["success", "criticalSuccess"].includes(interludeOutcome(message)) &&
+      !message.flags?.[MODULE]?.pepinContactApplied &&
+      Number.isFinite(message.timestamp) &&
+      Date.now() >= message.timestamp && Date.now() - message.timestamp < RECOVERY_MAX_AGE_MS;
+  }) ?? null;
+}
+async function chooseRecovery(message) {
+  const dc = message.flags.pf2e.context.dc.value;
+  return foundry.applications.api.DialogV2.wait({
+    window:{title:"Reprendre la création de contact"},
+    content:'<p>Un précédent test de création a réussi (DD ' + escape(dc) +
+      '). Aucun contact n’a été confirmé depuis cet écran. Voulez-vous réutiliser ce jet sans relancer les dés ?</p>',
+    rejectClose:false,
+    buttons:[
+      {action:"cancel",label:"Annuler"},
+      {action:"new",label:"Nouveau jet",callback:()=>"new"},
+      {action:"recover",label:"Reprendre ce jet",default:true,callback:()=>"recover"}
+    ]
+  });
 }
 async function createContact(actor) {
   // Check the GM relay before making a roll that cannot be recorded.
   await interludeRequest(actor,"catalog");
+  const previous = recoverableContactRoll(actor);
+  const recoveryChoice = previous ? await chooseRecovery(previous) : "new";
+  if (!recoveryChoice || recoveryChoice === "cancel") return;
+  const recovering = recoveryChoice === "recover";
+  const existingDc = recovering ? Number(previous.flags.pf2e.context.dc.value) : null;
   const form = '<p>' + escape(DESCRIPTION.create) + '</p>' +
     '<label>Nom du contact <input name="name" maxlength="120" required placeholder="Capitaine Bob"></label>' +
     '<label>Description courte <textarea name="description" maxlength="500" rows="3"></textarea></label>' +
-    '<label>Difficulté du milieu <select name="dc">' + optionsForDc() + '</select></label>';
+    (recovering
+      ? '<label>Difficulté du jet conservé <select name="dc"><option value="' + existingDc +
+        '">' + DIFFICULTIES[existingDc] + ' (DD ' + existingDc + ')</option></select></label>'
+      : '<label>Difficulté du milieu <select name="dc">' + optionsForDc() + '</select></label>');
   const choices = await dialog(LABELS.create + " — " + actor.name,form,els=>({
     name:els.namedItem("name")?.value?.trim() || "",
     description:els.namedItem("description")?.value?.trim() || "",
-    dc:Number(els.namedItem("dc")?.value)
+    dc:Number(els.namedItem("dc")?.value),
+    recovery:recovering
   }));
   if (!choices) return;
   if (!choices.name || choices.name.length > 120 || choices.description.length > 500 ||
       !DIFFICULTIES[choices.dc]) throw Error("Nom, description ou difficulté invalide.");
-  const message = await rollAndCapture(actor,"diplomacy",choices.dc,LABELS.create);
+  const message = recovering ? previous : await rollAndCapture(actor,"diplomacy",choices.dc,LABELS.create);
   const outcome = interludeOutcome(message);
   if (!outcome) throw Error("Résultat PF2e non disponible. Contact non créé.");
   if (!["success","criticalSuccess"].includes(outcome)) {
