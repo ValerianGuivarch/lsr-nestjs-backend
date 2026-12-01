@@ -423,3 +423,44 @@
     align-items: center;
   }
 }
+
+.pf2-reference-books {
+  border: 1px solid rgba(134, 180, 255, 0.22);
+  border-radius: 0.85rem;
+  padding: 1rem;
+  background: rgba(7, 17, 31, 0.65);
+}
+
+.pf2-reference-books h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.pf2-reference-books-list,
+.pf2-entry-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.pf2-reference-missing {
+  color: #b6c4df;
+  border: 1px solid rgba(134, 180, 255, 0.18);
+  border-radius: 0.6rem;
+  padding: 0.38rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.pf2-reference-missing small {
+  display: block;
+  font-size: 0.72rem;
+  color: #a7b6d2;
+}
+
+.pf2-reference-online {
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+  color: #a4caff;
+}

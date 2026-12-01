@@ -23,6 +23,8 @@ type Pf2Entry = {
   rarity?: string
   difficulté?: string
   sourceUrl?: string
+  /** Relative path of a verified PDF in PF2_LIBRARY_ROOT, never inferred from the name. */
+  pdfPath?: string
   region?: string
   continent?: string
   position?: string
@@ -132,10 +134,16 @@ function getDifficultySortRank(value?: string): number {
   return index === -1 ? order.length : index
 }
 
-function getPdfUrl(entry: Pf2Entry): string {
-  const pdfName = encodeURIComponent(entry.name || entry.nameEn || entry.id)
-  return `https://l7r.fr/l7r/${pdfName}.pdf` 
+const referenceBooks: { title: string; pdfPath?: string }[] = [
+  { title: 'Livre des joueurs' },
+  { title: 'Livre des joueurs 2' },
+  { title: 'Livre du MJ', pdfPath: 'Références/Règles/Règles - Livre du MJ.pdf' }
+]
+
+function getPdfUrl(path: string): string {
+  return '/apil7r/pf2-mj/bibliotheque/' + path.split('/').map(encodeURIComponent).join('/')
 }
+
 
 export function Pf2App() {
   useEffect(() => {
@@ -245,12 +253,22 @@ export function Pf2App() {
       <header className="pf2-hero">
         <p className="pf2-eyebrow">PF2 helper</p>
         <h1>Helper Pathfinder</h1>
-        <p>
-          Données chargées depuis la ressource locale
-          {' '}
-          <strong>pf2-ascendances.json</strong>, <strong>pf2-classes.json</strong>, <strong>pf2-historiques.json</strong>,
-          <strong>pf2-dieux.json</strong> et <strong>pf2-origines.json</strong>.
-        </p>
+        <p>Choisissez une ascendance, une classe, un historique, un dieu ou une origine pour votre personnage.</p>
+        <section className="pf2-reference-books" aria-label="Livres de règles">
+          <h2>Livres de règles</h2>
+          <div className="pf2-reference-books-list">
+            {referenceBooks.map(book => (
+              book.pdfPath ? (
+                <a key={book.title} className="pf2-pdf-link" href={getPdfUrl(book.pdfPath)} target="_blank" rel="noreferrer">
+                  {book.title} — PDF
+                </a>
+              ) : (
+                <span key={book.title} className="pf2-reference-missing">{book.title} <small>PDF non disponible</small></span>
+              )
+            ))}
+          </div>
+          <a className="pf2-reference-online" href="https://2e.aonprd.com/" target="_blank" rel="noreferrer">Consulter les règles en ligne (Archives of Nethys)</a>
+        </section>
       </header>
 
       <nav className="pf2-tabs" aria-label="Sections Pathfinder">
@@ -417,9 +435,18 @@ export function Pf2App() {
                             </div>
                           )}
                           {(activeTab === 'ascendance' || activeTab === 'classe') && (
-                            <a className="pf2-pdf-link" href={getPdfUrl(entry)} target="_blank" rel="noreferrer">
-                              PDF
-                            </a>
+                            <div className="pf2-entry-references">
+                              {entry.pdfPath ? (
+                                <a className="pf2-pdf-link" href={getPdfUrl(entry.pdfPath)} target="_blank" rel="noreferrer">PDF</a>
+                              ) : (
+                                <span className="pf2-reference-missing">PDF non disponible</span>
+                              )}
+                              {entry.sourceUrl && (
+                                <a className="pf2-pdf-link" href={entry.sourceUrl} target="_blank" rel="noreferrer">
+                                  Règles en ligne
+                                </a>
+                              )}
+                            </div>
                           )}
                           {activeTab === 'origine' && (entry.originType ?? entry.continent ?? entry.accessibility) && (
                             <p className="pf2-detail-meta">

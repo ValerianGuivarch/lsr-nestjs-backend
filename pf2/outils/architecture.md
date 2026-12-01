@@ -363,3 +363,9 @@ Ne pas considérer qu’un fichier physique ne peut appartenir qu’à une seule
 Ne pas marquer un package comme déployé tant que le Toolkit n’a pas renvoyé un succès réel.
 
 ---
+
+### Helper Pathfinder — liens de règles et PDF (1er décembre 2026)
+
+La page publique du Helper `/pf2` utilise le service PDF déjà existant `/apil7r/pf2-mj/bibliotheque/<chemin encodé>`, et non les anciennes URL `/l7r/<nom>.pdf` (qui renvoyaient le HTML de l'application). Les chemins relatifs sont déclarés dans `apps/web-misc/src/pf2/Pf2App.tsx` pour les livres et dans le champ facultatif `pdfPath` des entrées JSON pour les classes et ascendances. N'ajouter un chemin qu'après avoir vérifié sa présence dans `PF2_LIBRARY_ROOT` et la réponse HTTP de type application/pdf ; encoder chaque segment. Aucun PDF n'est versionné dans Git.
+
+Constat : le Livre du MJ est présent dans `Références/Règles/Règles - Livre du MJ.pdf` (HTTP 200, application/pdf). Les deux Livres des joueurs et les extraits individuels n'ont pas été retrouvés dans la bibliothèque du mini-PC, les répertoires applicatifs ni les sauvegardes PF2 inspectées. Ils sont signalés indisponibles ; les fiches proposent leur source de règles en ligne existante. Compléter les chemins lorsqu'on aura retrouvé les fichiers, sans exposer de documents supplémentaires de la bibliothèque.
