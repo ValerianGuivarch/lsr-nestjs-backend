@@ -12,13 +12,13 @@ const key = "pratchettOriginalTexture";
 const base = "assets/l7r/portraits/pnj/";
 const choices = {
   renard: base + "npc-renard.webp",
-  elira: base + "npc-elira-valeska.webp",
+  maelorn: base + "npc-maelorn.webp",
   sali: base + "npc-sali.webp",
   grandmere: base + "npc-grand-mere-astrologue-eryn.webp"
 };
 const opts = await foundry.applications.api.DialogV2.wait({
   window: {title: "Pratchett — Faucheur de Réputation"},
-  content: '<label>Visage <select name="visage"><option value="renard">Éos — vieux renard</option><option value="elira">Sashka — Elira Valeska</option><option value="sali">Vaga — Sali</option><option value="grandmere">Eryn — grand-mère astrologue</option><option value="custom">Autre portrait (chemin ci-dessous)</option><option value="restore">Restaurer Pratchett</option></select></label><label>Autre image <input name="custom" placeholder="assets/l7r/portraits/pnj/…"></label><p>Seul le jeton sélectionné change. L’effet mécanique ne concerne que le PJ désigné. Restaurer à la fin de son prochain tour.</p>',
+  content: '<label>Visage <select name="visage"><option value="renard">Éos — vieux renard</option><option value="maelorn">Pépin — Maelorn</option><option value="sali">Vaga — Sali</option><option value="grandmere">Eryn — grand-mère astrologue</option><option value="custom">Autre portrait (chemin ci-dessous)</option><option value="restore">Restaurer Pratchett</option></select></label><label>Autre image <input name="custom" placeholder="assets/l7r/portraits/pnj/…"></label><p>Seul le jeton sélectionné change. L’effet mécanique ne concerne que le PJ désigné. Restaurer à la fin de son prochain tour.</p>',
   buttons: [{action:"apply",label:"Appliquer",callback:(_e,b)=>Object.fromEntries(new FormData(b.form))},{action:"cancel",label:"Annuler",callback:()=>null}],
   close:()=>null
 });
