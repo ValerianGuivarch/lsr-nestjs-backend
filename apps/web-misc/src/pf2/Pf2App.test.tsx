@@ -13,9 +13,13 @@ it('links only verified rule PDFs and offers online references for missing excer
     await act(async () => { root.render(<Pf2App />) })
     const books = container.querySelector('.pf2-reference-books')!
     expect(books.textContent).toContain('Livre des joueurs 2')
-    expect(books.querySelectorAll('.pf2-reference-missing')).toHaveLength(2)
-    const gm = books.querySelector('a.pf2-pdf-link')!
-    expect(gm.getAttribute('href')).toBe('/apil7r/pf2-mj/bibliotheque/R%C3%A9f%C3%A9rences/R%C3%A8gles/R%C3%A8gles%20-%20Livre%20du%20MJ.pdf')
+    expect(books.querySelectorAll('.pf2-reference-missing')).toHaveLength(0)
+    const links = Array.from(books.querySelectorAll('a.pf2-pdf-link'))
+    expect(links.map(link => decodeURIComponent(link.getAttribute('href')!))).toEqual([
+      '/apil7r/pf2-mj/bibliotheque/Références/Règles/Règles - Livre des joueurs.pdf',
+      '/apil7r/pf2-mj/bibliotheque/Références/Règles/Règles - Livre des joueurs 2.pdf',
+      '/apil7r/pf2-mj/bibliotheque/Références/Règles/Règles - Livre du MJ.pdf',
+    ])
     for (const tab of ['Classe', 'Ascendance']) {
       const button = Array.from(container.querySelectorAll<HTMLButtonElement>('.pf2-tab')).find(b => b.textContent === tab)!
       await act(async () => { button.click() })

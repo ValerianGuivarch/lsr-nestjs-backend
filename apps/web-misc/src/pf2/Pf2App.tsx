@@ -135,8 +135,8 @@ function getDifficultySortRank(value?: string): number {
 }
 
 const referenceBooks: { title: string; pdfPath?: string }[] = [
-  { title: 'Livre des joueurs' },
-  { title: 'Livre des joueurs 2' },
+  { title: 'Livre des joueurs', pdfPath: 'Références/Règles/Règles - Livre des joueurs.pdf' },
+  { title: 'Livre des joueurs 2', pdfPath: 'Références/Règles/Règles - Livre des joueurs 2.pdf' },
   { title: 'Livre du MJ', pdfPath: 'Références/Règles/Règles - Livre du MJ.pdf' }
 ]
 
