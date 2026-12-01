@@ -3,8 +3,10 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it } from 'vitest'
 import { Pf2App } from './Pf2App'
+import classes from './resources/pf2-classes.json'
+import ascendances from './resources/pf2-ascendances.json'
 
-it('links only verified rule PDFs and offers online references for missing excerpts', async () => {
+it('links all verified rule books and individual excerpts', async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   const container = document.createElement('div')
   document.body.append(container)
@@ -20,13 +22,21 @@ it('links only verified rule PDFs and offers online references for missing excer
       '/apil7r/pf2-mj/bibliotheque/Références/Règles/Règles - Livre des joueurs 2.pdf',
       '/apil7r/pf2-mj/bibliotheque/Références/Règles/Règles - Livre du MJ.pdf',
     ])
-    for (const tab of ['Classe', 'Ascendance']) {
+    for (const [tab, entries] of [['Classe', classes], ['Ascendance', ascendances]] as const) {
       const button = Array.from(container.querySelectorAll<HTMLButtonElement>('.pf2-tab')).find(b => b.textContent === tab)!
       await act(async () => { button.click() })
-      await act(async () => { container.querySelector<HTMLButtonElement>('.pf2-compact-trigger')!.click() })
-      const detail = container.querySelector('.pf2-inline-detail')!
-      expect(detail.textContent).toContain('PDF non disponible')
-      expect(detail.querySelector('a.pf2-pdf-link')?.getAttribute('href')).toMatch(/^https:\/\/2e\.aonprd\.com\//)
+      const triggers = Array.from(container.querySelectorAll<HTMLButtonElement>('.pf2-compact-trigger'))
+      expect(triggers).toHaveLength(entries.length)
+      for (const entry of entries) {
+        const trigger = triggers.find(t => t.querySelector('.pf2-compact-title')?.textContent === entry.name)!
+        expect(trigger).toBeDefined()
+        await act(async () => { trigger.click() })
+        const detail = container.querySelector('.pf2-inline-detail')!
+        expect(detail.textContent).not.toContain('PDF non disponible')
+        const pdf = Array.from(detail.querySelectorAll('a')).find(a => a.textContent === 'PDF')!
+        expect(decodeURIComponent(pdf.getAttribute('href')!)).toBe('/apil7r/pf2-mj/bibliotheque/' + entry.pdfPath)
+        expect(detail.querySelector('a[href^="https://2e.aonprd.com/"]')).not.toBeNull()
+      }
     }
     expect(container.querySelector('a[href^="https://l7r.fr/l7r/"]')).toBeNull()
   } finally {

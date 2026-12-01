@@ -9,6 +9,7 @@
     "rarity": "rare",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Androïde.pdf",
     "heritages": [
       {
         "nomHeritage": "Androïde artisan",
@@ -42,6 +43,7 @@
     "rarity": "peu commune",
     "difficulté": "difficile",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Azarketi.pdf",
     "heritages": [
       {
         "nomHeritage": "Azarketi endurci",
@@ -71,6 +73,7 @@
     "rarity": "rare",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Distordu.pdf",
     "heritages": [
       {
         "nomHeritage": "Distordu créé",
@@ -100,6 +103,7 @@
     "rarity": "commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Elfe.pdf",
     "heritages": [
       {
         "nomHeritage": "Elfe ancien",
@@ -137,6 +141,7 @@
     "rarity": "peu commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Félide.pdf",
     "heritages": [
       {
         "nomHeritage": "Félide chasseur",
@@ -178,6 +183,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Fétchelin.pdf",
     "heritages": [
       {
         "nomHeritage": "Fétchelin des profondeurs",
@@ -211,6 +217,7 @@
     "rarity": "commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Gnome.pdf",
     "heritages": [
       {
         "nomHeritage": "Gnome béni des fées",
@@ -244,6 +251,7 @@
     "rarity": "commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Gobelin.pdf",
     "heritages": [
       {
         "nomHeritage": "Gobelin boyaud’fer",
@@ -277,6 +285,7 @@
     "rarity": "commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Halfelin.pdf",
     "heritages": [
       {
         "nomHeritage": "Halfelin bois-sauvage",
@@ -314,6 +323,7 @@
     "rarity": "peu commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Hobgobelin.pdf",
     "heritages": [
       {
         "nomHeritage": "Hobgobelin court sur pattes",
@@ -351,6 +361,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Homme-Lézard.pdf",
     "heritages": [
       {
         "nomHeritage": "Homme-lézard à collerette",
@@ -392,6 +403,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Homme-Rat.pdf",
     "heritages": [
       {
         "nomHeritage": "Rat du désert",
@@ -433,6 +445,7 @@
     "rarity": "commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Humain.pdf",
     "heritages": [
       {
         "nomHeritage": "Humain polyvalent",
@@ -454,6 +467,7 @@
     "rarity": "peu commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Kholo.pdf",
     "heritages": [
       {
         "nomHeritage": "Kholo canin",
@@ -491,6 +505,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Kitsune.pdf",
     "heritages": [
       {
         "nomHeritage": "Kitsune des champs sombres",
@@ -524,6 +539,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Kobold.pdf",
     "heritages": [
       {
         "nomHeritage": "Kobold caverneux",
@@ -565,6 +581,7 @@
     "rarity": "commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Léchi.pdf",
     "heritages": [
       {
         "nomHeritage": "Léchi algues",
@@ -614,6 +631,7 @@
     "rarity": "commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Nain.pdf",
     "heritages": [
       {
         "nomHeritage": "Nain des forges",
@@ -647,6 +665,7 @@
     "rarity": "commune",
     "difficulté": "simple",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Orc.pdf",
     "heritages": [
       {
         "nomHeritage": "Orc batailleur",
@@ -688,6 +707,7 @@
     "rarity": "rare",
     "difficulté": "difficile",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Strix.pdf",
     "heritages": [
       {
         "nomHeritage": "Strix chanteur",
@@ -721,6 +741,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Tengu.pdf",
     "heritages": [
       {
         "nomHeritage": "Tengu dents de chien",
@@ -762,6 +783,7 @@
     "rarity": "peu commune",
     "difficulté": "intermédiaire",
     "sourceUrl": "https://2e.aonprd.com/Ancestries.aspx",
+    "pdfPath": "Références/Règles/Ascendances/Tripki.pdf",
     "heritages": [
       {
         "nomHeritage": "Tripki doigts-collants",

@@ -13,7 +13,8 @@
       "soutien",
       "préparation"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Alchimiste.pdf"
   },
   {
     "id": "barbarian",
@@ -29,7 +30,8 @@
       "dégâts",
       "résistance"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Barbare.pdf"
   },
   {
     "id": "bard",
@@ -45,7 +47,8 @@
       "magie occulte",
       "social"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Barde.pdf"
   },
   {
     "id": "swashbuckler",
@@ -61,7 +64,8 @@
       "duel",
       "mobilité"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Bretteur.pdf"
   },
   {
     "id": "champion",
@@ -77,7 +81,8 @@
       "divin",
       "protection"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Champion.pdf"
   },
   {
     "id": "druid",
@@ -93,7 +98,8 @@
       "magie primordiale",
       "contrôle"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Druide.pdf"
   },
   {
     "id": "investigator",
@@ -109,7 +115,8 @@
       "compétences",
       "planification"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Enquêteur.pdf"
   },
   {
     "id": "sorcerer",
@@ -125,7 +132,8 @@
       "lignage",
       "polyvalence"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Ensorceleur.pdf"
   },
   {
     "id": "fighter",
@@ -141,7 +149,8 @@
       "armes",
       "précision"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Guerrier.pdf"
   },
   {
     "id": "summoner",
@@ -157,7 +166,8 @@
       "duo",
       "tactique"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Invocateur.pdf"
   },
   {
     "id": "wizard",
@@ -173,7 +183,8 @@
       "préparation",
       "savoir"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Magicien.pdf"
   },
   {
     "id": "magus",
@@ -189,7 +200,8 @@
       "magie arcanique",
       "dégâts explosifs"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Magus.pdf"
   },
   {
     "id": "monk",
@@ -205,7 +217,8 @@
       "arts martiaux",
       "postures"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Moine.pdf"
   },
   {
     "id": "oracle",
@@ -221,7 +234,8 @@
       "mystère",
       "risque"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Oracle.pdf"
   },
   {
     "id": "cleric",
@@ -237,7 +251,8 @@
       "soins",
       "soutien"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Prêtre.pdf"
   },
   {
     "id": "ranger",
@@ -253,7 +268,8 @@
       "survie",
       "martial"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Rôdeur.pdf"
   },
   {
     "id": "rogue",
@@ -269,7 +285,8 @@
       "discrétion",
       "précision"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Roublard.pdf"
   },
   {
     "id": "witch",
@@ -285,6 +302,7 @@
       "patron",
       "maléfices"
     ],
-    "sourceUrl": "https://2e.aonprd.com/Classes.aspx"
+    "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
+    "pdfPath": "Références/Règles/Classes/Sorcier.pdf"
   }
 ]
