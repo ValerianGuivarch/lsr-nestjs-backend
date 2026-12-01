@@ -1515,3 +1515,22 @@ Une session du MJ doit rester connectée, avec sa clé de synchronisation Foundr
 Le sélecteur Leveler 3.7.9 ne trouvait pas Solo Dancer et des dons similaires en français : le filtre d'archétype cherchait `Dedication` dans les prérequis alors que PF2e les traduit en `Dévouement`. Le Toolkit restaure les candidats dans les catégories « compétence » et « archétype », en laissant les contrôles de niveau, de prérequis et les restrictions de contenu au module d'origine.
 
 Patch léger, sans modification des compendiums ni des fichiers de Leveler, strictement limité à la version testée 3.7.9. Test : `node pf2e-val-toolkit/tests/leveler-french-dedication.mjs`.
+
+
+### 0.44.42 — Contacts de Pépin : récupérer un jet réussi sans le rejouer
+
+Correction de l'identification des jets PF2e v14 : un message de chat expose
+`author.id` (et non nécessairement `user.id`). L'absence de ce contrôle
+empêchait l'affichage du bouton de confirmation après un succès.
+Le client et le MJ normalisent désormais l'auteur de la même façon.
+
+Pour le jet réussi existant, ouvrir de nouveau la macro **Créer un contact** :
+le Toolkit propose **Reprendre ce jet** (sans consommer une autre activité).
+Renseigner le nom et la description, puis confirmer « Créer le contact ».
+La reprise n'est possible que pour un test de Diplomatie de Pépin identifié
+comme création de contact, réussi, vieux de moins de 48 heures ; l'API garantit
+qu'un jet ne peut être enregistré qu'une seule fois.
+
+Si la création ne peut pas être synchronisée, un message d'erreur est montré.
+L'action de création n'est jamais présentée comme réussie sans confirmation du
+backend. La macro reste réservée au propriétaire de Pépin et au MJ.

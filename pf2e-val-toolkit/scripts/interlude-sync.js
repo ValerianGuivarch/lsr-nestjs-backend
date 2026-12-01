@@ -41,6 +41,13 @@ function actorForRequest(payload) {
   }
   return {actor, user};
 }
+// Foundry v14 exposes the author as message.author (User), while message.user
+// is not consistently a User document. Both client capture and GM verification
+// must use the same normalized author ID.
+export function interludeAuthorId(message) {
+  const author = message?.author ?? message?.user;
+  return typeof author === "string" ? author : author?.id ?? null;
+}
 function checkedOutcome(message) {
   const context = message.flags?.pf2e?.context || {};
   const value = context.outcome ?? context.degreeOfSuccess ?? message.rolls?.[0]?.degreeOfSuccess;
@@ -65,13 +72,22 @@ async function handleAsGM(payload) {
     if (message) break;
     await new Promise(resolve => setTimeout(resolve, 200));
   }
-  if (!message || !message.rolls?.length || message.user?.id !== user.id ||
+  if (!message || !message.rolls?.length || interludeAuthorId(message) !== user.id ||
       message.speaker?.actor !== actor.id || !message.isRoll ||
-      Math.abs(Date.now() - message.timestamp) > 15 * 60 * 1000) {
+      Math.abs(Date.now() - message.timestamp) > (
+        payload.kind === "create" && payload.recovery === true ? 48 * 60 * 60 * 1000 : 15 * 60 * 1000)) {
     throw Error("Jet de Pépin introuvable ou non autorisé.");
   }
   const rollType = message.flags?.pf2e?.context?.type;
   if (rollType && rollType !== "skill-check") throw Error("Le jet doit être un test de compétence.");
+  const context = message.flags?.pf2e?.context ?? {};
+  if (!context.options?.includes("check:statistic:diplomacy") ||
+      context.origin?.actor !== actor.uuid) {
+    throw Error("Ce message ne correspond pas à un jet de Diplomatie de Pépin.");
+  }
+  if (payload.kind === "create" && context.dc?.label !== "Créer un contact") {
+    throw Error("Ce jet ne concerne pas la création d'un contact.");
+  }
   const outcome = checkedOutcome(message);
   if (!outcome) throw Error("Impossible de vérifier le résultat du jet PF2e.");
   if (payload.kind !== "create" && payload.kind !== "maintain") throw Error("Activité invalide.");
@@ -79,6 +95,9 @@ async function handleAsGM(payload) {
   const contact = payload.kind === "maintain"
     ? catalog.find(row => row.id === Number(payload.contactId)) : null;
   const dc = payload.kind === "create" ? Number(payload.difficultyDc) : contact?.difficultyDc;
+  if (payload.kind === "maintain" && context.dc?.label !== "Entretenir un contact — " + contact?.name) {
+    throw Error("Ce jet ne correspond pas au contact choisi.");
+  }
   if (![15,20,25,30].includes(dc) || checkedDC(message) !== dc) {
     throw Error("Le DD du jet ne correspond pas à la difficulté du contact.");
   }
