@@ -810,5 +810,137 @@
         "descriptionHeritage": "Issu d’une lignée vivant sur l’eau, vous possédez une vitesse de nage naturelle."
       }
     ]
+  },
+  {
+    "id": "nagaji",
+    "name": "Nagaji",
+    "nameEn": "Nagaji",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/ancestries/nagaji.webp",
+    "shortDescription": "Humanoïde serpent à la musculature puissante et aux écailles variées, souvent attaché aux traditions spirituelles.",
+    "longDescription": "Originaires du Nagajor, les nagajis ont une silhouette humanoïde et des traits serpentins. Leur lien historique avec les nagas nourrit des traditions diverses, sans imposer une vocation particulière à chaque individu. À choisir pour incarner un protecteur, un artisan ou un voyageur dont la force et les convictions occupent une place importante. Source : Lost Omens — Impossible Lands (avant Remaster, compatible).",
+    "rarity": "peu commune",
+    "difficulté": "intermédiaire",
+    "sourceUrl": "https://pf2e.fyi/ancestry/nagaji",
+    "heritages": [
+      {
+        "nomHeritage": "Nagaji à capuchon",
+        "descriptionHeritage": "Votre tête de cobra vous permet de cracher du venin à distance."
+      },
+      {
+        "nomHeritage": "Nagaji sacré",
+        "descriptionHeritage": "Votre corps se termine par une queue de serpent, utilisable pour attaquer ; vous résistez mieux aux tentatives de vous saisir ou de vous renverser."
+      },
+      {
+        "nomHeritage": "Nagaji titan",
+        "descriptionHeritage": "Vos écailles épaisses constituent une armure naturelle intermédiaire."
+      },
+      {
+        "nomHeritage": "Nagaji résistant au venin",
+        "descriptionHeritage": "Vous résistez au poison et bénéficiez de meilleurs jets de sauvegarde contre celui-ci."
+      },
+      {
+        "nomHeritage": "Nagaji à crocs fouettants",
+        "descriptionHeritage": "Votre cou souple et allongé vous permet de préparer une morsure de plus grande portée."
+      }
+    ]
+  },
+  {
+    "id": "samsaran",
+    "name": "Samsaran",
+    "nameEn": "Samsaran",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/ancestries/samsaran.webp",
+    "shortDescription": "Humanoïde à la peau bleue dont l’âme traverse plusieurs vies successives en quête de compréhension.",
+    "longDescription": "Les samsarans conservent des fragments de souvenirs de leurs incarnations antérieures. Leurs yeux sans pupilles et leur peau bleue les distinguent de leur ascendance mortelle initiale. À choisir pour un personnage curieux, introspectif ou désireux de poursuivre une vocation ancienne. Source : Lost Omens — Tian Xia Character Guide (Remaster).",
+    "rarity": "peu commune",
+    "difficulté": "intermédiaire",
+    "sourceUrl": "https://pf2e.fyi/ancestry/samsaran",
+    "heritages": [
+      {
+        "nomHeritage": "Samsaran guérisseur",
+        "descriptionHeritage": "Vos expériences passées vous donnent une formation en Médecine et améliorent les soins que vous vous prodiguez."
+      },
+      {
+        "nomHeritage": "Samsaran montagnard",
+        "descriptionHeritage": "Vos vies dans les montagnes vous confèrent une résistance au froid et une meilleure adaptation aux températures glaciales."
+      },
+      {
+        "nomHeritage": "Samsaran oraculaire",
+        "descriptionHeritage": "Vos souvenirs spirituels vous donnent accès à un tour de magie inné arcanique, divin ou occulte."
+      },
+      {
+        "nomHeritage": "Samsaran des sanctuaires",
+        "descriptionHeritage": "Les enseignements de vos anciennes vies monastiques vous permettent de puiser dans vos souvenirs grâce à une action particulière."
+      },
+      {
+        "nomHeritage": "Samsaran des terres sauvages",
+        "descriptionHeritage": "Vos incarnations isolées vous ont appris la Survie et à traverser plus facilement les sous-bois."
+      }
+    ]
+  },
+  {
+    "id": "tanuki",
+    "name": "Tanuki",
+    "nameEn": "Tanuki",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/ancestries/tanuki.webp",
+    "shortDescription": "Petit humanoïde ressemblant à un chien viverrin, doté de pouvoirs de métamorphose et d’un goût marqué pour la plaisanterie.",
+    "longDescription": "Les tanukis sont des êtres métamorphes originaires notamment du Minkai et de la Forêt des Esprits. Ils apprécient les fêtes, la solidarité et les farces qui bousculent les conventions. Leur magie leur permet de prendre une forme animale. À choisir pour un personnage ingénieux, convivial ou malicieux. Source : Lost Omens — Tian Xia Character Guide (Remaster).",
+    "rarity": "peu commune",
+    "difficulté": "intermédiaire",
+    "sourceUrl": "https://pf2e.fyi/ancestry/tanuki",
+    "heritages": [
+      {
+        "nomHeritage": "Tanuki ascète",
+        "descriptionHeritage": "Votre odorat développé vous aide à repérer les aliments, boissons et autres produits à ingérer."
+      },
+      {
+        "nomHeritage": "Tanuki courageux",
+        "descriptionHeritage": "Vous savez tirer parti d’une retraite : lorsque vous êtes en fuite, vous vous déplacez plus vite et conservez une action libre de cette contrainte."
+      },
+      {
+        "nomHeritage": "Tanuki imperturbable",
+        "descriptionHeritage": "Votre maîtrise émotionnelle améliore vos réussites contre les effets émotionnels, mais aggrave vos échecs."
+      },
+      {
+        "nomHeritage": "Tanuki inflexible",
+        "descriptionHeritage": "Vous gagnez un don permettant de prendre une apparence humanoïde ordinaire ou de théière."
+      },
+      {
+        "nomHeritage": "Tanuki vertueux",
+        "descriptionHeritage": "Vous résistez au poison et supportez particulièrement bien l’alcool ; vous pouvez manger ou boire même en étant nauséeux."
+      }
+    ]
+  },
+  {
+    "id": "yaoguai",
+    "name": "Yaoguai",
+    "nameEn": "Yaoguai",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/ancestries/yaoguai.webp",
+    "shortDescription": "Être éveillé issu d’un animal, d’un objet, d’un végétal ou d’une autre manifestation surnaturelle, capable de prendre forme humanoïde.",
+    "longDescription": "Les yaoguais naissent lorsque des êtres ou des éléments acquièrent une conscience grâce à des influences magiques. Leur nature originelle détermine leurs pouvoirs, et leur forme humanoïde leur permet de vivre parmi les autres peuples. À choisir pour un personnage qui découvre son identité, développe ses pouvoirs ou cherche sa place dans une communauté. Source : Lost Omens — Tian Xia Character Guide (Remaster).",
+    "rarity": "rare",
+    "difficulté": "difficile",
+    "sourceUrl": "https://pf2e.fyi/ancestry/yaoguai",
+    "heritages": [
+      {
+        "nomHeritage": "Né d’un animal",
+        "descriptionHeritage": "Sous forme humanoïde, vous intimidez plus facilement les animaux et les bêtes ; sous votre forme véritable, vous pouvez courir plus vite à quatre pattes."
+      },
+      {
+        "nomHeritage": "Né d’un céleste",
+        "descriptionHeritage": "Vos pouvoirs d’ascendance relèvent de la tradition divine. Votre forme humanoïde favorise la Religion et votre forme véritable vous donne un tour de magie divin."
+      },
+      {
+        "nomHeritage": "Né des éléments",
+        "descriptionHeritage": "Vos pouvoirs d’ascendance deviennent primordiaux. Votre forme humanoïde facilite l’orientation et votre forme véritable donne accès à un tour de magie élémentaire."
+      },
+      {
+        "nomHeritage": "Né d’un objet",
+        "descriptionHeritage": "Vous maîtrisez une connaissance liée à votre ancienne fonction ; sous votre forme véritable, vous résistez mieux aux effets mentaux."
+      },
+      {
+        "nomHeritage": "Né de la végétation",
+        "descriptionHeritage": "Vous possédez le trait plante ou champignon. Votre forme humanoïde facilite les premiers secours et votre forme véritable améliore les soins reçus."
+      }
+    ]
   }
 ]
