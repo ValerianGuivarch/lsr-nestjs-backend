@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import './pf2.css'
-import { seasonOfGhostsEntries, seasonOfGhostsHints } from './seasonOfGhosts'
+import { seasonOfGhostsEntries, seasonOfGhostsHints, seasonOfGhostsNote } from './seasonOfGhosts'
 import ascendancesData from './resources/pf2-ascendances.json'
 import classesData from './resources/pf2-classes.json'
 import historiquesData from './resources/pf2-historiques.json'
@@ -24,6 +24,8 @@ type Pf2Entry = {
   rarity?: string
   difficulté?: string
   sourceUrl?: string
+  sourceBook?: string
+  longDescriptioon?: string
   /** Relative path of a verified PDF in PF2_LIBRARY_ROOT, never inferred from the name. */
   pdfPath?: string
   region?: string
@@ -392,6 +394,7 @@ export function Pf2App() {
                   const entryKey = entry.id || `${currentTab.id}-${title}-${index}`
                   const badge = getEntryBadge(entry, activeTab)
                   const meta = buildEntryMeta(entry)
+                  const campaignNote = seasonOfGhosts ? seasonOfGhostsNote(activeTab, entry) : undefined
 
                   return (
                     <article
@@ -427,6 +430,7 @@ export function Pf2App() {
                         <div className="pf2-compact-content">
                           <p className="pf2-compact-title">{title}</p>
                           <p className="pf2-compact-short">{entry.shortDescription || 'Pas de résumé disponible.'}</p>
+                          {campaignNote && <p className="pf2-compact-extra pf2-campaign-note">{campaignNote}</p>}
                           {activeTab === 'dieu' && entry.areasOfConcern && entry.areasOfConcern.length > 0 && (
                             <p className="pf2-compact-extra">{entry.areasOfConcern.slice(0, 4).join(' · ')}</p>
                           )}
@@ -465,12 +469,13 @@ export function Pf2App() {
                               <span className="pf2-tag pf2-tag--difficulty">difficulté : {entry.difficulté}</span>
                             </div>
                           )}
-                          {(activeTab === 'ascendance' || activeTab === 'classe') && (
+                          {(activeTab === 'ascendance' || activeTab === 'classe' || entry.sourceBook || entry.sourceUrl) && (
                             <div className="pf2-entry-references">
+                              {entry.sourceBook && <span className="pf2-reference-missing">Source : {entry.sourceBook}</span>}
                               {entry.pdfPath ? (
                                 <a className="pf2-pdf-link" href={getPdfUrl(entry.pdfPath)} target="_blank" rel="noreferrer">PDF</a>
                               ) : (
-                                <span className="pf2-reference-missing">PDF non disponible</span>
+                                (activeTab === 'ascendance' || activeTab === 'classe') && <span className="pf2-reference-missing">PDF non disponible</span>
                               )}
                               {entry.sourceUrl && (
                                 <a className="pf2-pdf-link" href={entry.sourceUrl} target="_blank" rel="noreferrer">
@@ -484,7 +489,7 @@ export function Pf2App() {
                               {[entry.originType, entry.continent, entry.accessibility].filter(Boolean).join(' · ')}
                             </p>
                           )}
-                          {entry.longDescription && <p>{entry.longDescription}</p>}
+                          {(entry.longDescription || entry.longDescriptioon) && <p>{entry.longDescription || entry.longDescriptioon}</p>}
                           {activeTab === 'ascendance' && entry.heritages && entry.heritages.length > 0 && (
                             <div className="pf2-heritages">
                               <p className="pf2-heritages-title">Héritages</p>

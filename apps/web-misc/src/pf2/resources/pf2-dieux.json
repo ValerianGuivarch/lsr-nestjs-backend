@@ -582,5 +582,247 @@
         "Immortalité par la non-mort"
       ],
       "sourceUrl": "https://2e.aonprd.com/Deities.aspx"
-    }
-  ]
+    },
+  {
+    "id": "ketephys",
+    "name": "Ketephys",
+    "sourceBook": "Gods & Magic",
+    "shortDescription": "Dieu elfique de la chasse et des forêts, protecteur de ceux qui vivent au contact de la nature.",
+    "longDescription": "Ses fidèles respectent les équilibres naturels et les traditions de chasse. Une foi adaptée aux forestiers, chasseurs et familles elfiques.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Chasse",
+      "bois",
+      "nature"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/ketephys",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/ketephys.webp"
+  },
+  {
+    "id": "kofusachi",
+    "name": "Kofusachi",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Dieu rieur de la joie, de la prospérité et des découvertes.",
+    "longDescription": "Il invite à accueillir les rencontres, partager les plaisirs et rechercher la prospérité avec générosité.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Joie",
+      "abondance",
+      "prospérité",
+      "découverte"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/kofusachi",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/kofusachi.webp"
+  },
+  {
+    "id": "lady-nanbyo",
+    "name": "Dame Nanbyo",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Déesse des désastres et des souffrances, que l'on honore souvent pour apaiser sa colère.",
+    "longDescription": "Ses rites peuvent exprimer la crainte des catastrophes plutôt qu'un désir de les provoquer. Les habitants lui adressent des offrandes de protection.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Calamités",
+      "souffrance",
+      "séismes",
+      "feu"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/lady-nanbyo",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/lady-nanbyo.webp"
+  },
+  {
+    "id": "nalinivati",
+    "name": "Nalinivati",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Déesse des serpents, de la fertilité, des nagajis et de la sorcellerie.",
+    "longDescription": "Elle occupe une place essentielle dans les traditions du Nagajor. Ses fidèles peuvent rechercher la maîtrise de la magie, la transmission et la protection de la vie.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Serpents",
+      "fertilité",
+      "magie",
+      "nagajis"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/nalinivati",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/nalinivati.webp"
+  },
+  {
+    "id": "qi-zhong",
+    "name": "Qi Zhong",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Dieu de la guérison, de la médecine et du savoir.",
+    "longDescription": "Il représente l'étude des remèdes et le soin d'autrui, associant connaissance et compassion. Médecins et herboristes peuvent l'honorer.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Guérison",
+      "médecine",
+      "magie",
+      "savoir"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/qi-zhong",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/qi-zhong.webp"
+  },
+  {
+    "id": "yaezhing",
+    "name": "Yaezhing",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Dieu du châtiment et de la justice impitoyable.",
+    "longDescription": "Ses adeptes attachent une importance particulière à la sanction des transgressions. Cette foi demande de concilier ses convictions avec la coopération du groupe.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Châtiment",
+      "justice punitive",
+      "assassinat"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/yaezhing",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/yaezhing.webp"
+  },
+  {
+    "id": "lady-jingxi",
+    "name": "Dame Jingxi",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Déesse tengu de la poésie et des arts, surnommée la Poétesse de l'Aube et du Crépuscule.",
+    "longDescription": "Elle est honorée pour la création artistique, les mots et la beauté des moments de transition. Sa relation avec Hei Feng fait partie du folklore du Tian Xia.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Poésie",
+      "arts",
+      "aube",
+      "crépuscule"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/lady-jingxi"
+  },
+  {
+    "id": "sangpotshi",
+    "name": "Sangpotshi",
+    "sourceBook": "Season of Ghosts #197 — Let the Leaves Fall",
+    "shortDescription": "Philosophie spirituelle fondée sur le cycle des vies et la recherche de l'éveil.",
+    "longDescription": "Ses adeptes cherchent à progresser par la réflexion et leurs actes au fil des existences. Il s'agit d'une philosophie, non d'une divinité personnelle.",
+    "category": "philosophie",
+    "status": "active",
+    "areasOfConcern": [
+      "Éveil",
+      "réincarnation",
+      "cycle des existences"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/sangpotshi"
+  },
+  {
+    "id": "fumeiyoshi",
+    "name": "Fumeiyoshi",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Dieu de l'envie, des tombes et des morts-vivants.",
+    "longDescription": "Une puissance redoutée du panthéon du Tian Xia, associée au ressentiment et à la profanation. Sa vénération active exige une discussion avec le MJ.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Envie",
+      "déshonneur",
+      "morts-vivants"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/fumeiyoshi",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/fumeiyoshi.webp"
+  },
+  {
+    "id": "general-susumu",
+    "name": "Général Susumu",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Dieu de la guerre et de la gloire personnelle.",
+    "longDescription": "Il représente la conquête et l'ambition martiale, par opposition aux traditions qui placent l'honneur collectif au premier plan.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Guerre",
+      "gloire personnelle",
+      "archerie",
+      "chevaux"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/general-susumu",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/general-susumu.webp"
+  },
+  {
+    "id": "sun-wukong",
+    "name": "Sun Wukong",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Roi des Singes, figure de ruse, de liberté et d'insoumission.",
+    "longDescription": "Il attire les voyageurs, les esprits indépendants et ceux qui aiment défier les conventions.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Ruse",
+      "liberté",
+      "ivresse"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/sun-wukong",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/sun-wukong.webp"
+  },
+  {
+    "id": "yamatsumi",
+    "name": "Yamatsumi",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Seigneur des montagnes, des volcans et de l'hiver.",
+    "longDescription": "Il incarne la puissance des reliefs et des forces naturelles. Les communautés montagnardes peuvent solliciter sa protection.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Montagnes",
+      "volcans",
+      "hiver"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/yamatsumi",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/yamatsumi.webp"
+  },
+  {
+    "id": "gruhastha",
+    "name": "Gruhastha",
+    "sourceBook": "Gods & Magic",
+    "shortDescription": "Dieu du savoir et de la recherche de l'éveil.",
+    "longDescription": "Il inspire ceux qui apprennent, transmettent et cherchent à élargir leur compréhension du monde.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Savoir",
+      "éveil",
+      "enseignement"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/gruhastha",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/deities/gruhastha.webp"
+  },
+  {
+    "id": "phi-deva",
+    "name": "Phi Deva",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Divinité associée à la force du collectif et à la voix du peuple.",
+    "longDescription": "Elle protège les décisions communes contre l'abus de pouvoir et encourage les communautés à se faire entendre.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Communauté",
+      "solidarité",
+      "décisions collectives"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/phi-deva"
+  },
+  {
+    "id": "baekho",
+    "name": "Baekho",
+    "sourceBook": "Tian Xia World Guide",
+    "shortDescription": "Dieu de l’harmonie, de la réconciliation et du passage entre les saisons.",
+    "longDescription": "Baekho encourage à réparer les différends et à accueillir les changements. Il inspire ceux qui cherchent à rétablir l’harmonie au sein de leur communauté.",
+    "category": "Tian Xia",
+    "status": "active",
+    "areasOfConcern": [
+      "Harmonie",
+      "réconciliation",
+      "transitions saisonnières"
+    ],
+    "sourceUrl": "https://pf2e.fyi/deity/baekho"
+  }
+]

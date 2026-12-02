@@ -304,5 +304,188 @@
     ],
     "sourceUrl": "https://2e.aonprd.com/Classes.aspx",
     "pdfPath": "Références/Règles/Classes/Sorcier.pdf"
+  },
+  {
+    "id": "gunslinger",
+    "name": "Pistolier",
+    "nameEn": "Gunslinger",
+    "sourceBook": "Guns & Gears",
+    "rarity": "peu commune",
+    "difficulté": "intermédiaire",
+    "shortDescription": "Combattant à distance expert des armes à feu et des arbalètes, qui combine tirs précis, rechargements et déplacements.",
+    "longDescription": "Ses voies de combat déterminent sa manière de recharger, de se placer et de tirer parti des ouvertures. Il peut aussi maîtriser les arbalètes. La disponibilité du matériel dépend de la région.",
+    "roleTags": [
+      "tir",
+      "armes à feu",
+      "mobilité"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/gunslinger",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/iconics/NhalmikaFull.webp"
+  },
+  {
+    "id": "inventor",
+    "name": "Inventeur",
+    "nameEn": "Inventor",
+    "sourceBook": "Guns & Gears",
+    "rarity": "peu commune",
+    "difficulté": "difficile",
+    "shortDescription": "Artisan qui perfectionne une innovation personnelle : armure, arme ou compagnon artificiel.",
+    "longDescription": "Ses inventions offrent des possibilités de personnalisation et des techniques instables aux effets spectaculaires. Il associe combat, Artisanat et résolution pratique de problèmes.",
+    "roleTags": [
+      "artisanat",
+      "innovation",
+      "combat"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/inventor",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/iconics/DrovenFull.webp"
+  },
+  {
+    "id": "thaumaturge",
+    "name": "Thaumaturge",
+    "nameEn": "Thaumaturge",
+    "sourceBook": "Dark Archive",
+    "rarity": "commune",
+    "difficulté": "difficile",
+    "shortDescription": "Spécialiste des mystères surnaturels qui exploite les faiblesses des adversaires grâce à ses savoirs et objets symboliques.",
+    "longDescription": "Le thaumaturge combine connaissances ésotériques, objets investis d'une signification particulière et techniques martiales. Ses instruments orientent sa manière de protéger, attaquer ou enquêter.",
+    "roleTags": [
+      "ésotérisme",
+      "faiblesses",
+      "combat"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/thaumaturge"
+  },
+  {
+    "id": "psychic",
+    "name": "Psychiste",
+    "nameEn": "Psychic",
+    "sourceBook": "Dark Archive",
+    "rarity": "commune",
+    "difficulté": "difficile",
+    "shortDescription": "Lanceur de magie occulte qui amplifie ses pouvoirs mentaux et ses tours de magie.",
+    "longDescription": "Il modifie ses tours de magie grâce à ses pouvoirs psychiques et libère périodiquement une puissance accrue. Son choix de conscience détermine les effets privilégiés, qui ne se limitent pas au contrôle mental.",
+    "roleTags": [
+      "magie occulte",
+      "pouvoirs psychiques",
+      "contrôle"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/psychic"
+  },
+  {
+    "id": "kineticist",
+    "name": "Kinétiste",
+    "nameEn": "Kineticist",
+    "sourceBook": "Rage of Elements",
+    "rarity": "commune",
+    "difficulté": "intermédiaire",
+    "shortDescription": "Canalise la puissance des éléments à travers des impulsions magiques.",
+    "longDescription": "Il ouvre une porte élémentaire et manipule un ou plusieurs éléments : air, terre, feu, métal, eau et bois. Ses impulsions lui permettent de combattre, façonner son environnement ou assister ses alliés sans utiliser les emplacements de sorts classiques.",
+    "roleTags": [
+      "éléments",
+      "impulsions",
+      "polyvalence"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/kineticist",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/iconics/YoonFull.webp"
+  },
+  {
+    "id": "animist",
+    "name": "Animiste",
+    "nameEn": "Animist",
+    "sourceBook": "War of Immortals",
+    "rarity": "commune",
+    "difficulté": "difficile",
+    "shortDescription": "Lanceur de magie divine qui entretient des liens avec des apparitions spirituelles.",
+    "longDescription": "Il associe ses propres sorts aux pouvoirs des apparitions auxquelles il s'attache. Ses liens spirituels lui offrent des options variées selon la situation.",
+    "roleTags": [
+      "esprits",
+      "magie divine",
+      "adaptation"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/animist",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/iconics/SamoFull.webp"
+  },
+  {
+    "id": "exemplar",
+    "name": "Exemplar",
+    "nameEn": "Exemplar",
+    "sourceBook": "War of Immortals",
+    "rarity": "rare",
+    "difficulté": "intermédiaire",
+    "shortDescription": "Héros investi d'une étincelle divine, dont les objets et exploits prennent une dimension mythique.",
+    "longDescription": "Il déplace sa puissance entre des icônes qui lui confèrent des avantages et des techniques héroïques. Sa rareté implique l'accord du MJ.",
+    "roleTags": [
+      "martial",
+      "icônes",
+      "divin"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/exemplar",
+    "urlImage": "https://raw.githubusercontent.com/foundryvtt/pf2e/f38e97960d53259e7b8461ef7162fe2448beab31/static/icons/iconics/NahoaFull.webp"
+  },
+  {
+    "id": "commander",
+    "name": "Commandant",
+    "nameEn": "Commander",
+    "sourceBook": "Battlecry!",
+    "rarity": "commune",
+    "difficulté": "intermédiaire",
+    "shortDescription": "Tacticien martial qui organise ses alliés et coordonne leurs manœuvres.",
+    "longDescription": "Il choisit des tactiques qui permettent à ses compagnons de profiter de ses ordres. Son efficacité repose sur le placement, la coordination et les possibilités de réaction du groupe.",
+    "roleTags": [
+      "tactique",
+      "coordination",
+      "combat"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/commander",
+    "pdfPath": "Références/Règles/Règles - Battlecry! (en).pdf"
+  },
+  {
+    "id": "guardian",
+    "name": "Gardien",
+    "nameEn": "Guardian",
+    "sourceBook": "Battlecry!",
+    "rarity": "commune",
+    "difficulté": "intermédiaire",
+    "shortDescription": "Combattant défensif qui protège ses compagnons et détourne les attaques vers lui.",
+    "longDescription": "Il utilise son armure, ses réactions et sa capacité à attirer les menaces pour tenir la ligne. Il excelle lorsqu'il reste attentif aux positions de ses alliés.",
+    "roleTags": [
+      "protection",
+      "armure",
+      "défense"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/guardian",
+    "pdfPath": "Références/Règles/Règles - Battlecry! (en).pdf"
+  },
+  {
+    "id": "necromancer",
+    "name": "Nécromancien",
+    "nameEn": "Necromancer",
+    "sourceBook": "Impossible Magic",
+    "rarity": "commune",
+    "difficulté": "difficile",
+    "shortDescription": "Lanceur de magie occulte spécialisé dans la mort et la manipulation d'énergie nécromantique.",
+    "longDescription": "Il fait apparaître des serviteurs nécromantiques temporaires et exploite des techniques liées à leur présence ou à leur destruction. Sa magie ne se résume pas aux dégâts de vide ; le choix de sorts et de techniques reste important.",
+    "roleTags": [
+      "nécromancie",
+      "magie occulte",
+      "serviteurs"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/necromancer"
+  },
+  {
+    "id": "runesmith",
+    "name": "Forgeron de runes",
+    "nameEn": "Runesmith",
+    "sourceBook": "Impossible Magic",
+    "rarity": "commune",
+    "difficulté": "difficile",
+    "shortDescription": "Artisan de la magie runique qui trace des symboles puis en invoque la puissance.",
+    "longDescription": "Il combine des runes sur les créatures et les objets pour produire des effets offensifs, défensifs et utilitaires. Sa maîtrise repose sur la préparation et l'enchaînement des inscriptions.",
+    "roleTags": [
+      "runes",
+      "artisanat",
+      "magie"
+    ],
+    "sourceUrl": "https://pf2e.fyi/class/runesmith"
   }
 ]

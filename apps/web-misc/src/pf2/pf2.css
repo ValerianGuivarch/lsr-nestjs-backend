@@ -508,3 +508,9 @@
   font-size: 0.9rem;
   color: #c5d2ef;
 }
+
+.pf2-card .pf2-campaign-note {
+  color: #b7d6a9;
+  font-size: 0.84rem;
+  margin-top: 0.35rem;
+}
