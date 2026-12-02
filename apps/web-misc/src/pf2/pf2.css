@@ -464,3 +464,47 @@
   font-size: 0.85rem;
   color: #a4caff;
 }
+
+
+.pf2-campaign-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(134, 180, 255, 0.25);
+  border-radius: 0.8rem;
+  background: rgba(8, 18, 34, 0.85);
+}
+
+.pf2-campaign-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #f5f7ff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pf2-campaign-toggle input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: #86b4ff;
+}
+
+.pf2-campaign-toggle input:focus-visible {
+  outline: 2px solid #86b4ff;
+  outline-offset: 3px;
+}
+
+.pf2-campaign-filter p {
+  margin: 0;
+  color: #c5d2ef;
+  font-size: 0.9rem;
+}
+
+.pf2-card .pf2-campaign-hint {
+  font-size: 0.9rem;
+  color: #c5d2ef;
+}

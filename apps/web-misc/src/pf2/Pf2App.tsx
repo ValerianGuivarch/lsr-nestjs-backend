@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import './pf2.css'
+import { seasonOfGhostsEntries, seasonOfGhostsHints } from './seasonOfGhosts'
 import ascendancesData from './resources/pf2-ascendances.json'
 import classesData from './resources/pf2-classes.json'
 import historiquesData from './resources/pf2-historiques.json'
@@ -110,6 +111,7 @@ function getInitials(text: string): string {
 }
 
 function getGroupKey(entry: Pf2Entry, tabId: TabKey): string {
+  if (tabId === 'historique' && entry.id.startsWith('sog-')) return 'historiques de Willowshore'
   if (tabId === 'dieu') return entry.category ?? 'autre'
   if (tabId === 'origine') return entry.originType ?? 'autre'
   return normalizeRarity(entry.rarity)
@@ -176,6 +178,7 @@ export function Pf2App() {
     }
   }, [])
 
+  const [seasonOfGhosts, setSeasonOfGhosts] = useState(false)
   const [activeTab, setActiveTab] = useState<TabKey>('ascendance')
   const [expandedEntryId, setExpandedEntryId] = useState<string | null>(null)
   const [filtersByTab, setFiltersByTab] = useState<TabFilterState>({
@@ -193,8 +196,9 @@ export function Pf2App() {
 
   const currentTab = useMemo(() => tabs.find(tab => tab.id === activeTab) ?? tabs[0], [activeTab])
   const currentEntries = useMemo(() => {
-    return data[currentTab.jsonKey] ?? []
-  }, [currentTab, data])
+    const entries = data[currentTab.jsonKey] ?? []
+    return seasonOfGhosts ? seasonOfGhostsEntries(currentTab.id, entries) as Pf2Entry[] : entries
+  }, [currentTab, data, seasonOfGhosts])
 
   const filterTabId = activeTab === 'ascendance' || activeTab === 'classe' ? activeTab : null
 
@@ -234,6 +238,10 @@ export function Pf2App() {
 
     return [...grouped.entries()]
       .sort(([keyA], [keyB]) => {
+        if (activeTab === 'historique') {
+          if (keyA === 'historiques de Willowshore') return -1
+          if (keyB === 'historiques de Willowshore') return 1
+        }
         if (activeTab === 'dieu' || activeTab === 'origine') return keyA.localeCompare(keyB, 'fr')
         return getRarityRank(keyA) - getRarityRank(keyB)
       })
@@ -271,6 +279,25 @@ export function Pf2App() {
         </section>
       </header>
 
+      <section className="pf2-campaign-filter" aria-label="Filtre de campagne">
+        <label className="pf2-campaign-toggle">
+          <input
+            type="checkbox"
+            checked={seasonOfGhosts}
+            onChange={(event) => {
+              setSeasonOfGhosts(event.target.checked)
+              setExpandedEntryId(null)
+              setFiltersByTab({
+                ascendance: { rarity: '', difficulty: '' },
+                classe: { rarity: '', difficulty: '' },
+              })
+            }}
+          />
+          <span>La Saison des Fantômes</span>
+        </label>
+        <p>{seasonOfGhosts ? 'Filtre actif : choix adaptés à votre campagne.' : 'Afficher uniquement les choix adaptés à cette campagne.'}</p>
+      </section>
+
       <nav className="pf2-tabs" aria-label="Sections Pathfinder">
         {tabs.map(tab => (
           <button
@@ -290,6 +317,10 @@ export function Pf2App() {
           {' '}
           <span className="pf2-count">({filteredEntries.length})</span>
         </h2>
+
+        {seasonOfGhosts && (
+          <p className="pf2-campaign-hint">{seasonOfGhostsHints[activeTab]}</p>
+        )}
 
         {activeFilters && (
           <div className="pf2-filters" aria-label="Filtres de liste">
@@ -342,7 +373,7 @@ export function Pf2App() {
         )}
 
         {filteredEntries.length === 0 && (
-          <p>Aucune entrée disponible pour cet onglet dans la ressource actuelle.</p>
+          <p>Aucune entrée ne correspond aux filtres actuels.</p>
         )}
 
         <div className="pf2-list">

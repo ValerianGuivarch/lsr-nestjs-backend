@@ -33,6 +33,10 @@ Ne font **pas** partie du cœur PF2-MJ documenté ici :
 - `apps/web-misc/src/pf2/` ;
 - Year Diary.
 
+### Assistant public de création de personnage (/pf2)
+
+Depuis le 2 décembre 2026, le helper dispose d'un filtre facultatif « La Saison des Fantômes » commun aux onglets. La sélection est définie dans `apps/web-misc/src/pf2/seasonOfGhosts.ts`, selon le guide joueurs V2 de la table. Le filtre ne change ni les raretés officielles ni les données générales. Il propose les ascendances adaptées (y compris les quatre ajouts Tian Xia), écarte le pistolier si présent, conserve les historiques ordinaires et propose les six historiques locaux, limite les cultes aux fiches locales déjà disponibles et fixe l'origine à Willowshore. Les choix non affichés peuvent être discutés avec le MJ ; la sélection n'est pas une interdiction de règles. Aucun contenu réservé au MJ ni justification révélant l'intrigue ne doit être ajouté au helper public.
+
 ---
 
 ---
