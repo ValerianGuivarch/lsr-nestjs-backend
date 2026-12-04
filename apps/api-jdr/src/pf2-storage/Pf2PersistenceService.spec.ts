@@ -172,6 +172,67 @@ describe('Pf2PersistenceService', () => {
     expect(rows).toEqual([{session_id:second.id,actor_uuid:'Actor.hero',gp:10,sp:2,cp:0,status:'pending'}])
   })
 
+  it('isolates session numbers and CRUD by JDR table', async () => {
+    const service = await open()
+    const legacy = await service.createSession({ sessionNumber: 1, title: 'Legacy' })
+    const ghosts = await service.createSession({ sessionNumber: 1, title: 'Ghosts' }, 'season-of-ghosts')
+    expect(legacy.jdrTableId).toBe('pathfinder-society')
+    expect(ghosts.jdrTableId).toBe('season-of-ghosts')
+    expect((await service.listSessions()).map(s => s.id)).toEqual([legacy.id])
+    expect((await service.listSessions('season-of-ghosts')).map(s => s.id)).toEqual([ghosts.id])
+    expect(await service.getSession(ghosts.id)).toBeNull()
+    expect(await service.updateSession(ghosts.id, { title: 'Wrong table' })).toBeNull()
+    await service.deleteSession(ghosts.id)
+    expect(await service.getSession(ghosts.id, 'season-of-ghosts')).toMatchObject({ title: 'Ghosts' })
+    await expect(service.createSession({ sessionNumber: 1 }, 'season-of-ghosts')).rejects.toThrow('existe déjà')
+    await service.updateSession(ghosts.id, { sessionXp: 100 }, 'season-of-ghosts')
+    expect(await service.getSession(ghosts.id, 'season-of-ghosts')).toMatchObject({ sessionXp: 100 })
+    await service.deleteSession(ghosts.id, 'season-of-ghosts')
+    expect(await service.getSession(ghosts.id, 'season-of-ghosts')).toBeNull()
+  })
+
+  it('keeps active Discord sessions independent between tables', async () => {
+    const service = await open()
+    const legacy = await service.createSession({ sessionNumber: 1 })
+    const ghosts = await service.createSession({ sessionNumber: 1 }, 'season-of-ghosts')
+    await expect(service.rememberSessionDiscordChannel(ghosts.id, 'channel-b', 'guild-b')).rejects.toThrow('introuvable')
+    await service.rememberSessionDiscordChannel(ghosts.id, 'channel-b', 'guild-b', 'season-of-ghosts')
+    expect(await service.hasActiveSessionDiscordChannel()).toBe(false)
+    expect(await service.activeSessionForDiscordChannel('channel-b')).toBeNull()
+    await service.rememberSessionDiscordChannel(legacy.id, 'channel-a', 'guild-a')
+    expect(await service.hasActiveSessionDiscordChannel()).toBe(true)
+    expect(await service.activeSessionForDiscordChannel('channel-a')).toMatchObject({ id: legacy.id })
+    expect(await service.activeSessionForDiscordChannel('channel-b', 'season-of-ghosts')).toMatchObject({ id: ghosts.id })
+    await service.closeSessionDiscordChannel(ghosts.id)
+    expect(await service.hasActiveSessionDiscordChannel('season-of-ghosts')).toBe(true)
+    await service.closeSessionDiscordChannel(ghosts.id, 'season-of-ghosts')
+    expect(await service.hasActiveSessionDiscordChannel('season-of-ghosts')).toBe(false)
+    expect(await service.hasActiveSessionDiscordChannel()).toBe(true)
+  })
+
+  it('migrates existing sessions without changing their identity or numbers', async () => {
+    const service = await open()
+    const existing = await service.createSession({ sessionNumber: 17, participants: ['Actor.hero'], sessionXp: 400 })
+    const db = currentDataSource()
+    // Reconstruct the exact pre-062 session schema on this isolated test database.
+    await db.query('DROP INDEX idx_pf2_session_table_number')
+    await db.query('ALTER TABLE pf2_session DROP COLUMN jdr_table_id')
+    await db.query('CREATE UNIQUE INDEX idx_pf2_session_number ON pf2_session (session_number)')
+    await db.query("DELETE FROM pf2_schema_migration WHERE id='062-session-jdr-table'")
+    await db.destroy()
+    const reopened = await open()
+    expect(await reopened.getSession(existing.id)).toMatchObject({
+      id: existing.id, jdrTableId: 'pathfinder-society', sessionNumber: 17, participants: ['Actor.hero'], sessionXp: 400,
+    })
+    expect(await reopened.listSessions('season-of-ghosts')).toEqual([])
+    await expect(reopened.createSession({ sessionNumber: 17 }, 'season-of-ghosts')).resolves.toMatchObject({ jdrTableId: 'season-of-ghosts' })
+    expect(await migrationBackups()).toEqual(expect.arrayContaining([expect.stringContaining('pf2-before-062-')]))
+    await currentDataSource().destroy()
+    const again = await open()
+    expect((await again.listSessions()).map(s => s.id)).toEqual([existing.id])
+    expect(await again.listSessions('season-of-ghosts')).toHaveLength(1)
+  })
+
   it('creates, updates, migrates and preserves complete sessions', async () => {
     const first = await open()
     const created = await first.createSession({
