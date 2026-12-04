@@ -1,3 +1,4 @@
+import { isJdrTableId, LEGACY_JDR_TABLE_ID } from '../pf2-tables/JdrTables'
 import {
   Body,
   Controller,
@@ -89,7 +90,23 @@ export class Pf2WikiSessionsController {
   @Get()
   async list(
     @Query('includeDrafts') includeDrafts?: string,
+    @Query('table') table = LEGACY_JDR_TABLE_ID as string,
   ): Promise<WikiSessionsPayload> {
+    this.assertTable(table)
+    if (table === 'season-of-ghosts') {
+      const [sessions, profiles] = await Promise.all([this.persistence.listSessions(table), this.playerCodex.listPlayers(table)])
+      const actors = (profiles as Array<{npcId:string;displayName:string}>).map(p=>({uuid:p.npcId,name:p.displayName}))
+      const names = new Map(actors.map(p=>[p.uuid,p.name]))
+      return {
+        sessions: sessions.filter(s=>includeDrafts==='1'||includeDrafts==='true'||s.published).map(s=>({
+          ...s, participantNames:s.participants.map(id=>names.get(id)??id),
+          shortSummaryAuthorName:s.shortSummaryAuthor?names.get(s.shortSummaryAuthor)??s.shortSummaryAuthor:null,
+          longSummaryAuthorName:s.longSummaryAuthor?names.get(s.longSummaryAuthor)??s.longSummaryAuthor:null,
+          shortSummaryLevelAtStart:null,longSummaryLevelAtStart:null,
+        })),
+        actors, scenarios:[], wikiLinks:{characters:[],factions:[]},
+      }
+    }
     await this.normalizeSummaryBonuses()
     const [sessions, cachedActors, catalogue, curation, characterLinks, factionLinks] = await Promise.all([
       this.persistence.listSessions(),
@@ -163,10 +180,19 @@ export class Pf2WikiSessionsController {
   async update(
     @Param('id') id: string,
     @Body() body: Record<string, unknown>,
+    @Query('table') table = LEGACY_JDR_TABLE_ID as string,
   ): Promise<{
     resume: Pf2Session
     discord: DiscordResumeSync
   }> {
+    this.assertTable(table)
+    if (table === 'season-of-ghosts') {
+      const input = this.editableInput(body ?? {})
+      delete input.content
+      const resume = await this.persistence.updateSession(id,input,table).catch(error=>{throw new HttpException(error instanceof Error?error.message:'Séance invalide.',HttpStatus.BAD_REQUEST)})
+      if (!resume) throw new NotFoundException('Séance introuvable.')
+      return {resume,discord:{status:'skipped',reason:'Publication Discord Fantômes non raccordée.'}}
+    }
     const current = await this.persistence.getSession(id)
     if (!current) throw new NotFoundException('Séance introuvable.')
 
@@ -207,7 +233,16 @@ export class Pf2WikiSessionsController {
   async previewDiscord(
     @Param('id') id: string,
     @Body() body: Record<string, unknown>,
+    @Query('table') table = LEGACY_JDR_TABLE_ID as string,
   ): Promise<{ length: number; limit: number; remaining: number; fits: boolean }> {
+    this.assertTable(table)
+    if (table === 'season-of-ghosts') {
+      const current = await this.persistence.getSession(id,table)
+      if (!current) throw new NotFoundException('Séance introuvable.')
+      const candidate = this.persistence.previewSessionUpdate(current,this.editableInput(body??{}))
+      const length = candidate.shortSummary.length
+      return {length,limit:2000,remaining:2000-length,fits:length<=2000}
+    }
     const current = await this.persistence.getSession(id)
     if (!current) throw new NotFoundException('Séance introuvable.')
     const input = this.editableInput(body ?? {})
@@ -223,6 +258,7 @@ export class Pf2WikiSessionsController {
   async setPublication(
     @Param('id') id: string,
     @Body() body: { published?: unknown },
+    @Query('table') table = LEGACY_JDR_TABLE_ID as string,
   ): Promise<{
     resume: Pf2Session
     discord: DiscordResumeSync
@@ -252,16 +288,32 @@ export class Pf2WikiSessionsController {
       )
     }
 
+    this.assertTable(table)
+    if (table === 'season-of-ghosts') {
+      const resume = await this.persistence.updateSession(id,{published},table)
+      if (!resume) throw new NotFoundException('Séance introuvable.')
+      return {resume,discord:{status:'skipped',reason:'Publication Wiki uniquement.'}}
+    }
     return this.discord.setResumePublication(id, published)
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<{ success: true; id: string }> {
+  async remove(@Param('id') id: string, @Query('table') table = LEGACY_JDR_TABLE_ID as string): Promise<{ success: true; id: string }> {
+    this.assertTable(table)
+    if (table === 'season-of-ghosts') {
+      if (!await this.persistence.getSession(id,table)) throw new NotFoundException('Séance introuvable.')
+      await this.persistence.deleteSession(id,table)
+      return {success:true,id}
+    }
     const current = await this.persistence.getSession(id)
     if (!current) throw new NotFoundException('Séance introuvable.')
     await this.persistence.deleteSession(id)
     await this.normalizeSummaryBonuses()
     return { success: true, id }
+  }
+
+  private assertTable(table: string): void {
+    if (!isJdrTableId(table)) throw new HttpException('Table de JDR inconnue.',HttpStatus.BAD_REQUEST)
   }
 
   private async discordCandidate(current: Pf2Session, input: Pf2SessionInput): Promise<Pf2Session> {

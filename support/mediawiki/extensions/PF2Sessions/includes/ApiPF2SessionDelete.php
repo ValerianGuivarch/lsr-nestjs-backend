@@ -12,7 +12,7 @@ class ApiPF2SessionDelete extends ApiBase {
         $params = $this->extractRequestParams();
         $base = rtrim( MediaWikiServices::getInstance()->getMainConfig()->get( 'PF2SessionsApiBase' ), '/' );
         $request = MediaWikiServices::getInstance()->getHttpRequestFactory()->create(
-            $base . '/wiki/sessions/' . rawurlencode( $params['id'] ),
+            $base . '/wiki/sessions/' . rawurlencode( $params['id'] ) . '?table=' . rawurlencode( $params['table'] ),
             [ 'method' => 'DELETE', 'timeout' => 15 ],
             __METHOD__
         );
@@ -24,7 +24,7 @@ class ApiPF2SessionDelete extends ApiBase {
         $this->getResult()->addValue( null, 'pf2', $data );
     }
 
-    public function getAllowedParams() { return [ 'id' => [ ApiBase::PARAM_TYPE => 'string', ApiBase::PARAM_REQUIRED => true ] ]; }
+    public function getAllowedParams() { return [ 'table' => [ ApiBase::PARAM_TYPE => [ 'pathfinder-society', 'season-of-ghosts' ], ApiBase::PARAM_DFLT => 'pathfinder-society' ], 'id' => [ ApiBase::PARAM_TYPE => 'string', ApiBase::PARAM_REQUIRED => true ] ]; }
     public function needsToken() { return 'csrf'; }
     public function isWriteMode() { return true; }
 }

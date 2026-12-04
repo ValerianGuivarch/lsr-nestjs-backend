@@ -31,7 +31,7 @@ class ApiPF2SessionPreview extends ApiBase {
 
         $config = MediaWikiServices::getInstance()->getMainConfig();
         $base = rtrim( $config->get( 'PF2SessionsApiBase' ), '/' );
-        $url = $base . '/wiki/sessions/' . rawurlencode( $params['id'] ) . '/preview';
+        $url = $base . '/wiki/sessions/' . rawurlencode( $params['id'] ) . '/preview' . '?table=' . rawurlencode( $params['table'] );
 
         try {
             $client = MediaWikiServices::getInstance()->getHttpRequestFactory()->createGuzzleClient();
@@ -59,6 +59,7 @@ class ApiPF2SessionPreview extends ApiBase {
 
     public function getAllowedParams() {
         return [
+            'table' => [ ApiBase::PARAM_TYPE => [ 'pathfinder-society', 'season-of-ghosts' ], ApiBase::PARAM_DFLT => 'pathfinder-society' ],
             'id' => [ ApiBase::PARAM_TYPE => 'string', ApiBase::PARAM_REQUIRED => true ],
             'payload' => [ ApiBase::PARAM_TYPE => 'string', ApiBase::PARAM_REQUIRED => true ],
         ];

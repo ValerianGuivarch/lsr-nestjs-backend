@@ -23,6 +23,40 @@ const published: Pf2Session = {
 }
 
 describe('Pf2WikiSessionsController', () => {
+  it('loads Ghosts history with actorless names without touching legacy data or bonuses', async () => {
+    const ghost = {...published,id:'ghost-1',jdrTableId:'season-of-ghosts',participants:['ghost-pj'],shortSummaryAuthor:'ghost-pj',shortSummaryXp:0}
+    const db = {listSessions:jest.fn().mockResolvedValue([ghost]),readFoundryActorCache:jest.fn(),updateSession:jest.fn(),readCatalogueSnapshot:jest.fn()}
+    const codex = {listPlayers:jest.fn().mockResolvedValue([{npcId:'ghost-pj',displayName:'Fantôme'}])}
+    const controller = new Pf2WikiSessionsController(db as never,{} as never,codex as never)
+    const result = await controller.list('1','season-of-ghosts')
+    expect(result.sessions).toEqual([expect.objectContaining({id:'ghost-1',participantNames:['Fantôme'],shortSummaryAuthorName:'Fantôme',shortSummaryLevelAtStart:null})])
+    expect(result.actors).toEqual([{uuid:'ghost-pj',name:'Fantôme'}])
+    expect(result.scenarios).toEqual([])
+    expect(db.listSessions).toHaveBeenCalledTimes(1)
+    expect(db.listSessions).toHaveBeenCalledWith('season-of-ghosts')
+    expect(db.readFoundryActorCache).not.toHaveBeenCalled()
+    expect(db.updateSession).not.toHaveBeenCalled()
+    await expect(controller.list('1','unknown')).rejects.toThrow('Table de JDR inconnue')
+  })
+
+  it('scopes Ghosts edits and publication and never sends legacy Discord messages', async () => {
+    const ghost = {...published,id:'ghost-1',jdrTableId:'season-of-ghosts',published:false}
+    const db = {getSession:jest.fn().mockImplementation(async(id,table)=>id==='ghost-1'&&table==='season-of-ghosts'?ghost:null),
+      updateSession:jest.fn().mockImplementation(async(id,input,table)=>id==='ghost-1'&&table==='season-of-ghosts'?{...ghost,...input}:null),
+      deleteSession:jest.fn()}
+    const discord = {setResumePublication:jest.fn(),synchronizeResumeShortSummary:jest.fn()}
+    const controller = new Pf2WikiSessionsController(db as never,discord as never,{} as never)
+    await expect(controller.update('ghost-1',{shortSummary:'Résumé',content:[],shortSummaryXp:999},'season-of-ghosts')).resolves.toMatchObject({resume:{shortSummary:'Résumé'},discord:{status:'skipped'}})
+    expect(db.updateSession).toHaveBeenCalledWith('ghost-1',{shortSummary:'Résumé'},'season-of-ghosts')
+    await expect(controller.setPublication('ghost-1',{published:true},'season-of-ghosts')).resolves.toMatchObject({resume:{published:true}})
+    await expect(controller.update('resume-1',{title:'Wrong'},'season-of-ghosts')).rejects.toThrow('Séance introuvable')
+    await expect(controller.remove('resume-1','season-of-ghosts')).rejects.toThrow('Séance introuvable')
+    await controller.remove('ghost-1','season-of-ghosts')
+    expect(db.deleteSession).toHaveBeenCalledWith('ghost-1','season-of-ghosts')
+    expect(discord.setResumePublication).not.toHaveBeenCalled()
+    expect(discord.synchronizeResumeShortSummary).not.toHaveBeenCalled()
+  })
+
   it('protects the admin XP-aid endpoint with the server wiki key', async () => {
     const previous = process.env['PF2_WIKI_LOGIN_INTERNAL_KEY']
     process.env['PF2_WIKI_LOGIN_INTERNAL_KEY'] = 'private-server-test-key'
