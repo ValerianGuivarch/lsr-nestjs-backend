@@ -1,4 +1,4 @@
-import { ghostsCommandDefinitions, handleGhostsCommand } from './GhostsDiscordCommands'
+import { ghostsCommandDefinitions, handleGhostsCommand, handleGhostsSelection } from './GhostsDiscordCommands'
 import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common'
 import { randomBytes, randomInt } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -143,6 +143,10 @@ export class DiscordCommandsService {
       return
     }
     await handleGhostsCommand(interaction, this.persistence, this.playerCodex)
+  }
+
+  async handleGhostsComponent(interaction: StringSelectMenuInteraction): Promise<void> {
+    await handleGhostsSelection(interaction, this.persistence)
   }
 
   definitions(): RESTPostAPIApplicationGuildCommandsJSONBody[] {

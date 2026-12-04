@@ -77,6 +77,10 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
       await this.commands.handleGhosts(interaction)
       return
     }
+    if (table === 'season-of-ghosts' && interaction.isStringSelectMenu() && interaction.customId.startsWith('pf2-ghosts:start:')) {
+      await this.commands.handleGhostsComponent(interaction)
+      return
+    }
     if (interaction.isAutocomplete()) await interaction.respond([])
     else if (interaction.isRepliable()) await interaction.reply({ content: 'Interaction indisponible pour cette table.', ephemeral:true })
   }
