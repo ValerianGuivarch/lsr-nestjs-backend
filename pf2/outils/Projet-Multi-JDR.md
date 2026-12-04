@@ -11,7 +11,8 @@ Cadrage validé le 3 décembre 2026 à partir des échanges MJ. Non implémenté
 - Foundry activé pour les Éclaireurs, désactivé pour la Saison des Fantômes en V1. Un personnage peut exister sans Actor Foundry ; ne pas créer d'Actor factice. La table sans Foundry ne déclenche ni lecture/cache nécessaire à ses PJ, ni activation de séance, ni synchronisation, ni versement Foundry. La désactivation volontaire est distincte d'une panne.
 - Planification, début/fin de séance, participants, résumés, historique, XP et niveau calculé pour les deux tables. Quêtes/choix de quêtes, contacts et réputations non requis pour la Saison des Fantômes en V1. Les automatismes spécifiques aux Éclaireurs doivent conserver leur comportement. Butin non synchronisé via Foundry pour la table fermée ; éventuel suivi manuel à arbitrer.
 - Wiki unique, deux blocs de navigation et historiques de séances distincts. **Mes personnages est maintenu pour les deux tables**, avec identification de la table et fiche allégée si nécessaire. Afficher XP cumulée et niveau calculé depuis les données métier, même sans Actor. Ne pas maintenir une seconde valeur d'XP indépendante dans le Wiki. Pour les Éclaireurs conserver la distinction entre niveau réellement appliqué dans Foundry et niveau acquis ; Foundry consomme la progression lorsque activé.
-- Calendriers en jeu indépendants, époque et lieu distincts ; numérotation et états de séance indépendants. Date exacte, calendrier et règles de progression de la nouvelle table à confirmer ; ne pas supposer que le barème historique XPC des Éclaireurs s'applique tel quel.
+- Calendriers en jeu indépendants, époque et lieu distincts ; numérotation et états de séance indépendants. Date exacte et calendrier de la nouvelle table à confirmer.
+- Progression (décision MJ du 4 décembre 2026) : conserver le barème XPC historique des Éclaireurs ; utiliser pour la Saison des Fantômes le barème standard PF2 de 1 000 XP par niveau. Conserver le cumul des XP attribués, reporter le surplus au niveau suivant et afficher le niveau calculé ainsi que la progression sur 1 000 XP dans le Wiki. Le mode de progression dépend de la configuration de la table, indépendamment de Foundry. Les éventuelles récompenses de résumés propres à cette table restent à préciser.
 - Migration : toutes les anciennes données propres à une table rattachées aux Éclaireurs sans renumérotation ni perte ; aucune duplication des référentiels communs. Affecter la campagne Saison des Fantômes à sa table sans déplacer des séances historiques. Nouvelle table avec historique vierge.
 
 ## Constats techniques (lecture de origin/main le 3 décembre)
@@ -26,7 +27,7 @@ Liste métier et capacités définies dans le code ; conserver les secrets en co
 
 ## Travaux ouverts (ordre proposé)
 - [ ] Audit exhaustif des appels Discord, Foundry, SQLite, wiki, routes admin, tâches différées et tests ; préciser les frontières des données communes.
-- [ ] Définir configuration et identifiants stables, capacités et résolution stricte de table ; valider le calendrier et le barème XP de la nouvelle table.
+- [ ] Définir configuration et identifiants stables, capacités et résolution stricte de table ; valider le calendrier et implémenter les deux barèmes XP validés.
 - [ ] Migration additive et idempotente ; sauvegarde, test sur copie, conservation des identités et références anciennes.
 - [ ] PJ sans Actor, calcul XP par identité PJ et table ; affichage Wiki des XP et niveaux ; tests de parité des Éclaireurs.
 - [ ] Bot multiserveur : commandes autorisées par table, planification, début/fin et notifications ; aucun appel Foundry pour la nouvelle table ; isolation des boutons et états différés.
@@ -35,4 +36,4 @@ Liste métier et capacités définies dans le code ; conserver les secrets en co
 - [ ] Déploiement contrôlé après CI et validation ; mettre à jour les documents de fonctionnement et fermer les tâches effectivement livrées.
 
 ## Arbitrages restant ouverts
-Identifiants Discord réels et salons, date/calendrier initial, barème XP (XPC historique ou progression PF2 adaptée à la table fermée), détail des champs de fin de séance et du suivi manuel du butin, modalités exactes de publication Wiki et appartenance des préparations. Les options non validées ne sont pas des décisions.
+Identifiants Discord réels et salons, date/calendrier initial, éventuelles récompenses XP de résumés pour la table fermée, détail des champs de fin de séance et du suivi manuel du butin, modalités exactes de publication Wiki et appartenance des préparations. Les options non validées ne sont pas des décisions.
