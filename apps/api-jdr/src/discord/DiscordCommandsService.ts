@@ -142,6 +142,27 @@ export class DiscordCommandsService {
       await this.wikiCommand(interaction)
       return
     }
+    if (interaction.commandName === 'wiki-admin') {
+      // Wiki accounts are shared. Guild-local admin rights alone cannot create a global login identity.
+      const trusted=(process.env.DISCORD_ADMIN_USER_IDS ?? '').split(',').map(id=>id.trim()).filter(Boolean)
+      if (!trusted.includes(interaction.user.id) || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+        await interaction.reply({content:'Association de compte Wiki réservée aux administrateurs globaux configurés.',ephemeral:true})
+        return
+      }
+      await interaction.deferReply({ephemeral:true})
+      try {
+        if(interaction.options.getSubcommand(true)!=='associer' || !this.mediaWiki) throw new Error('Commande indisponible.')
+        const user=interaction.options.getUser('utilisateur',true)
+        if(user.bot || !await interaction.guild?.members.fetch(user.id).catch(()=>null)) throw new Error('Membre du serveur introuvable.')
+        const username=await this.mediaWiki.resolveUser(interaction.options.getString('compte',true).trim())
+        if(!username) throw new Error('Le compte Wiki doit exister.')
+        await this.persistence.addWikiAccountLink(user.id,username)
+        await interaction.editReply({content:'Compte Wiki associé. Le joueur peut utiliser /wiki.',allowedMentions:{parse:[]}})
+      } catch(error) {
+        await interaction.editReply({content:'Association impossible : '+(error instanceof Error?error.message:String(error)),allowedMentions:{parse:[]}})
+      }
+      return
+    }
     await handleGhostsCommand(interaction, this.persistence, this.playerCodex)
   }
 

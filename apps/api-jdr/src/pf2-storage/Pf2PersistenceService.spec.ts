@@ -50,6 +50,17 @@ describe('Pf2PersistenceService', () => {
     return (await readdir(join(root, 'storage', 'backups', 'database'))).filter((filename) => filename.endsWith('.sqlite')).sort()
   }
 
+  it('adds a shared Wiki identity without replacing or stealing existing accounts',async()=>{
+    const service=await open()
+    const first='123456789012345678',second='222222222222222222'
+    await service.saveWikiAccountLink(first,'Existing')
+    await expect(service.addWikiAccountLink(first,'existing')).resolves.toMatchObject({wikiUsername:'Existing'})
+    await expect(service.addWikiAccountLink(first,'Other')).rejects.toThrow('refusée')
+    await expect(service.addWikiAccountLink(second,'Existing')).rejects.toThrow()
+    await expect(service.addWikiAccountLink(second,'NewPlayer')).resolves.toMatchObject({wikiUsername:'NewPlayer'})
+    expect(await service.wikiAccountLink(first)).toMatchObject({wikiUsername:'Existing'})
+  })
+
   it('clears imported legacy recap tracking once, then retains new published recap IDs', async () => {
     const service = await open()
     const old = { threadId: 'session-old', guildId: 'guild', sessionDate: '2099-10-12', partIndex: 0, messageId: 'old-message' }

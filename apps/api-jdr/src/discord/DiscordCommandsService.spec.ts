@@ -2011,6 +2011,30 @@ describe('DiscordCommandsService', () => {
     expect(buttonEditReply.mock.calls[0][0].content).toContain('Association enregistrée')
   })
 
+  it('permits Ghosts account onboarding only to configured global admins and real guild members',async()=>{
+    const previous=process.env.DISCORD_ADMIN_USER_IDS
+    process.env.DISCORD_ADMIN_USER_IDS='trusted'
+    try {
+      const persistence={addWikiAccountLink:jest.fn(),saveWikiAccountLink:jest.fn()}
+      const wiki={resolveUser:jest.fn().mockResolvedValue('NewPlayer')}
+      const service=new DiscordCommandsService(persistence as never,{} as never,undefined,wiki as never)
+      const i={commandName:'wiki-admin',user:{id:'local-admin'},memberPermissions:{has:()=>true},
+        options:{getSubcommand:()=> 'associer',getUser:()=>({id:'player',bot:false}),getString:()=> 'NewPlayer'},
+        guild:{members:{fetch:jest.fn().mockResolvedValue({})}},reply:jest.fn(),deferReply:jest.fn(),editReply:jest.fn()}
+      await service.handleGhosts(i as never)
+      expect(persistence.addWikiAccountLink).not.toHaveBeenCalled()
+      i.user.id='trusted'
+      await service.handleGhosts(i as never)
+      expect(persistence.addWikiAccountLink).toHaveBeenCalledWith('player','NewPlayer')
+      expect(persistence.saveWikiAccountLink).not.toHaveBeenCalled()
+      i.guild.members.fetch.mockRejectedValue(new Error('missing'))
+      await service.handleGhosts(i as never)
+      expect(persistence.addWikiAccountLink).toHaveBeenCalledTimes(1)
+      const defs=service.ghostsDefinitions().find(d=>d.name==='wiki-admin')
+      expect(defs?.options?.map(o=>o.name)).toEqual(['associer'])
+    } finally {if(previous===undefined)delete process.env.DISCORD_ADMIN_USER_IDS;else process.env.DISCORD_ADMIN_USER_IDS=previous}
+  })
+
   it('registers /wiki and /wiki-admin with the expected admin subcommands', () => {
     const service = new DiscordCommandsService({} as never, {} as never)
     const definitions = service.definitions()

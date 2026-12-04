@@ -66,6 +66,20 @@ export function ghostsCommandDefinitions() {
     new SlashCommandBuilder().setName('valider-date-seance').setDescription('Annonce la date retenue pour la prochaine séance.')
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
       .addStringOption(o => o.setName('date').setDescription('Date retenue AAAA-MM-JJ').setRequired(true)).toJSON(),
+    new SlashCommandBuilder().setName('pj-creer').setDescription('Crée un PJ des Fantômes pour un membre du serveur.')
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addUserOption(o=>o.setName('joueur').setDescription('Joueur Discord').setRequired(true))
+      .addStringOption(o=>o.setName('nom').setDescription('Nom du PJ').setRequired(true).setMaxLength(100)).toJSON(),
+    new SlashCommandBuilder().setName('pj-proprietaire').setDescription('Associe ou dissocie un propriétaire d’un PJ des Fantômes.')
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addUserOption(o=>o.setName('joueur').setDescription('Joueur Discord').setRequired(true))
+      .addStringOption(o=>o.setName('personnage').setDescription('Identifiant du PJ, disponible avec /recap-pjs').setRequired(true))
+      .addBooleanOption(o=>o.setName('retirer').setDescription('Retirer l’association au lieu de l’ajouter')).toJSON(),
+    new SlashCommandBuilder().setName('wiki-admin').setDescription('Associe un nouveau compte Wiki à un membre des Fantômes.')
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand(c=>c.setName('associer').setDescription('Associe un compte Wiki existant sans remplacer les liens partagés.')
+        .addUserOption(o=>o.setName('utilisateur').setDescription('Membre du serveur').setRequired(true))
+        .addStringOption(o=>o.setName('compte').setDescription('Nom exact du compte Wiki existant').setRequired(true))).toJSON(),
     new SlashCommandBuilder().setName('recap-pjs').setDescription('Liste les PJ de cette table et leurs identifiants.').toJSON(),
     new SlashCommandBuilder().setName('help').setDescription('Commandes de la Saison des Fantômes.').toJSON(),
   ]
@@ -79,10 +93,10 @@ export async function handleGhostsCommand(
 ): Promise<void> {
   const name = interaction.commandName
   if (name === 'help') {
-    await interaction.reply({ content: '/recap-pjs : personnages de la table.\n/debut-seance et /fin-seance : gestion MJ des séances et XP.\n/proposer-date-seance et /valider-date-seance : planification.\n/wiki : accès personnel au Wiki.', ephemeral: true })
+    await interaction.reply({ content: '/recap-pjs : personnages de la table.\n/debut-seance et /fin-seance : gestion MJ des séances et XP.\n/proposer-date-seance et /valider-date-seance : planification.\n/wiki : accès personnel au Wiki.\n/pj-creer et /pj-proprietaire : gestion MJ des personnages.', ephemeral: true })
     return
   }
-  if (!['recap-pjs', 'debut-seance', 'fin-seance', 'proposer-date-seance', 'valider-date-seance'].includes(name)) {
+  if (!['recap-pjs', 'debut-seance', 'fin-seance', 'proposer-date-seance', 'valider-date-seance','pj-creer','pj-proprietaire'].includes(name)) {
     await interaction.reply({ content: 'Commande indisponible pour cette table.', ephemeral: true })
     return
   }
@@ -106,6 +120,27 @@ export async function handleGhostsCommand(
         await persistence.setGhostsPlanning(date,interaction.guildId,interaction.channelId)
         try { await channel.send({content:'**La Saison des Fantômes — prochaine séance : ' + date + '**',allowedMentions:{parse:[]}}) } catch { await interaction.editReply('Date enregistrée, mais annonce Discord non envoyée.'); return }
         await interaction.editReply('Date enregistrée et annoncée.')
+      }
+      return
+    }
+    if (name === 'pj-creer' || name === 'pj-proprietaire') {
+      if (!codex) throw new Error('Service des personnages indisponible.')
+      const user=interaction.options.getUser('joueur',true)
+      const member=await interaction.guild?.members.fetch(user.id).catch(()=>null)
+      const remove=name==='pj-proprietaire' && interaction.options.getBoolean('retirer')===true
+      if ((!member || user.bot) && !remove) throw new Error('Choisis un joueur humain membre de ce serveur.')
+      if (name==='pj-creer') {
+        const created=await codex.createGhostsPlayer({displayName:interaction.options.getString('nom',true),discordUserId:user.id}) as {displayName:string}
+        await interaction.editReply({content:'PJ créé : '+created.displayName+'. Disponible via /wiki.',allowedMentions:{parse:[]}})
+      } else {
+        const id=interaction.options.getString('personnage',true)
+        if(remove) {
+          const removed=await codex.removePlayerOwner(user.id,id,TABLE)
+          await interaction.editReply(removed?'Association retirée.':'Aucune association pour cette table.')
+        } else {
+          await codex.assignPlayerOwner(user.id,id,TABLE)
+          await interaction.editReply('Association enregistrée.')
+        }
       }
       return
     }

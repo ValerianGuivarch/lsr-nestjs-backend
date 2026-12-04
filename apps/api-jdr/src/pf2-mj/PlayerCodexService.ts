@@ -396,19 +396,20 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
       .map(row => ({ id: row.npc_id, name: row.display_name, isPlayer: row.is_player === 1 }))
   }
 
-  async assignPlayerOwner(discordUserId: string, npcId: string): Promise<{ discordUserId: string; wikiUsername: string; character: unknown }> {
+  async assignPlayerOwner(discordUserId: string, npcId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<{ discordUserId: string; wikiUsername: string; character: unknown }> {
     const link = await this.persistence.wikiAccountLink(discordUserId)
     if (!link) throw new BadRequestException('Ce membre Discord n’est associé à aucun compte Wiki. Utilise d’abord `/wiki-admin associer`.')
-    await this.character(npcId)
     await this.db.transaction(async manager => {
-      await manager.query('UPDATE pf2_player_character_profile SET is_player = 1, updated_at = CURRENT_TIMESTAMP WHERE npc_id = ?', [npcId])
+      const rows=await manager.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id=? AND jdr_table_id=?',[npcId,tableId])
+      if (!rows.length) throw new NotFoundException('Personnage introuvable pour cette table.')
+      await manager.query('UPDATE pf2_player_character_profile SET is_player = 1, updated_at = CURRENT_TIMESTAMP WHERE npc_id = ? AND jdr_table_id=?', [npcId,tableId])
       await manager.query('INSERT OR IGNORE INTO pf2_player_character_owner (discord_user_id, npc_id) VALUES (?, ?)', [discordUserId, npcId])
     })
     return { discordUserId, wikiUsername: link.wikiUsername, character: await this.character(npcId) }
   }
 
-  async removePlayerOwner(discordUserId: string, npcId: string): Promise<boolean> {
-    const rows = await this.db.query('SELECT 1 FROM pf2_player_character_owner WHERE discord_user_id = ? AND npc_id = ? LIMIT 1', [discordUserId, npcId]) as Array<Record<string, unknown>>
+  async removePlayerOwner(discordUserId: string, npcId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<boolean> {
+    const rows = await this.db.query('SELECT 1 FROM pf2_player_character_owner o JOIN pf2_player_character_profile p ON p.npc_id=o.npc_id WHERE o.discord_user_id = ? AND o.npc_id = ? AND p.jdr_table_id=? LIMIT 1', [discordUserId, npcId,tableId]) as Array<Record<string, unknown>>
     if (!rows.length) return false
     await this.db.query('DELETE FROM pf2_player_character_owner WHERE discord_user_id = ? AND npc_id = ?', [discordUserId, npcId])
     return true

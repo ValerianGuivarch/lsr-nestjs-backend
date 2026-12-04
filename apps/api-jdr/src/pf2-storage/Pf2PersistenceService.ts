@@ -278,6 +278,17 @@ export class Pf2PersistenceService implements OnModuleInit {
     return (await this.wikiAccountLink(discordId))!
   }
 
+  /** Second-table onboarding may add an account, never replace a shared identity. */
+  async addWikiAccountLink(discordUserId: string, wikiUsername: string): Promise<WikiAccountLink> {
+    const discordId=discordUserId.trim()
+    const username=wikiUsername.trim()
+    if (!/^\d{5,30}$/.test(discordId) || !username) throw new Error('Identité Discord/Wiki invalide.')
+    await this.dataSource.query('INSERT INTO pf2_wiki_account_link(discord_user_id,wiki_username) VALUES (?,?) ON CONFLICT(discord_user_id) DO NOTHING',[discordId,username])
+    const link=await this.wikiAccountLink(discordId)
+    if (!link || link.wikiUsername.toLowerCase()!==username.toLowerCase()) throw new Error('Ce membre possède déjà un autre compte Wiki. Modification globale refusée.')
+    return link
+  }
+
   async deleteWikiAccountLink(discordUserId: string): Promise<boolean> {
     const current = await this.wikiAccountLink(discordUserId)
     if (!current) return false

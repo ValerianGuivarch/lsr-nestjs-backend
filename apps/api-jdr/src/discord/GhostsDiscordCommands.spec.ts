@@ -43,6 +43,26 @@ describe('Ghosts Discord planning and selection', () => {
     expect(db.startGhostsSession).toHaveBeenCalledTimes(1)
     expect(db.startGhostsSession).toHaveBeenCalledWith(expect.objectContaining({participants:['pj-a'],title:'La première séance',inGameStartDate:'7223-06-01'}),'table','ghosts')
   })
+  it('creates a PJ only for a verified human guild member',async()=>{
+    const i={...command('pj-creer',{nom:'Hero'}),guild:{members:{fetch:jest.fn().mockResolvedValue({})}}}
+    Object.assign(i.options,{getUser:()=>({id:'player',bot:false})})
+    const codex={createGhostsPlayer:jest.fn().mockResolvedValue({displayName:'Hero'})}
+    await handleGhostsCommand(i as never,{} as never,codex as never)
+    expect(codex.createGhostsPlayer).toHaveBeenCalledWith({displayName:'Hero',discordUserId:'player'})
+    i.guild.members.fetch.mockRejectedValue(new Error('missing'))
+    await handleGhostsCommand(i as never,{} as never,codex as never)
+    expect(codex.createGhostsPlayer).toHaveBeenCalledTimes(1)
+  })
+  it('scopes owner changes to Ghosts',async()=>{
+    const i={...command('pj-proprietaire',{personnage:'pj'}),guild:{members:{fetch:jest.fn().mockResolvedValue({})}}}
+    Object.assign(i.options,{getUser:()=>({id:'player',bot:false}),getBoolean:()=>false})
+    const codex={assignPlayerOwner:jest.fn(),removePlayerOwner:jest.fn().mockResolvedValue(true)}
+    await handleGhostsCommand(i as never,{} as never,codex as never)
+    expect(codex.assignPlayerOwner).toHaveBeenCalledWith('player','pj','season-of-ghosts')
+    Object.assign(i.options,{getBoolean:()=>true})
+    await handleGhostsCommand(i as never,{} as never,codex as never)
+    expect(codex.removePlayerOwner).toHaveBeenCalledWith('player','pj','season-of-ghosts')
+  })
   it('registers planning and removes manual participant ids',()=>{
     const defs=ghostsCommandDefinitions()
     expect(defs.map(d=>d.name)).toContain('proposer-date-seance')
