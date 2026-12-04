@@ -1,0 +1,26 @@
+name: PF2 multi-table regression checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p apps/api-jdr/tsconfig.app.json
+      - run: npx tsc --noEmit -p apps/web-misc/tsconfig.app.json
+      - run: npx nx run api-jdr:test --runInBand --skip-nx-cache
+      - run: ../../node_modules/.bin/vitest run src/pf2-mj
+        working-directory: apps/web-misc
+      - run: node --check support/mediawiki/extensions/PF2Sessions/resources/pf2-sessions.js
+      - run: node --check support/mediawiki/extensions/PF2PlayerCodex/resources/pf2-player-codex.js

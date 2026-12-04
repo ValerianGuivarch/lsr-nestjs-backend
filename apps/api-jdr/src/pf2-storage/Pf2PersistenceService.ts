@@ -1260,7 +1260,7 @@ export class Pf2PersistenceService implements OnModuleInit {
       const rows = await manager.query('SELECT COALESCE(MAX(session_number),0)+1 AS next FROM pf2_session WHERE jdr_table_id=?', [tableId]) as Array<{next:number}>
       const session = this.sessionInput({ ...input, sessionNumber: rows[0].next, published:false, sessionXp:0, shortSummaryXp:0, longSummaryXp:0 })
       if (!session.participants.length) throw new Error('Aucun PJ présent.')
-      await this.assertSessionCharacters(tableId, session)
+      await this.assertSessionCharacters(tableId, session, manager)
       await manager.query('INSERT INTO pf2_session (id,jdr_table_id,session_number,date,in_game_start_date,in_game_end_date,title,participants,session_xp,published) VALUES (?,?,?,?,?,?,?,?,0,0)', [id,tableId,session.sessionNumber,session.date,session.inGameStartDate,session.inGameEndDate,session.title,JSON.stringify(session.participants)])
       await manager.query('INSERT INTO pf2_session_discord_context(session_id,channel_id,guild_id) VALUES (?,?,?)',[id,channelId,guildId])
       await manager.query('DELETE FROM pf2_ghosts_planning WHERE id=1 AND planned_date=? AND guild_id=?',[session.date,guildId])
@@ -2495,12 +2495,17 @@ export class Pf2PersistenceService implements OnModuleInit {
     }
   }
 
-  private async assertSessionCharacters(tableId: JdrTableId, session: Pick<Pf2Session, 'participants' | 'shortSummaryAuthor' | 'longSummaryAuthor'>): Promise<void> {
-    if (tableId === LEGACY_JDR_TABLE_ID) return
+  private async assertSessionCharacters(tableId: JdrTableId, session: Pick<Pf2Session, 'participants' | 'shortSummaryAuthor' | 'longSummaryAuthor'>, manager: DataSource | EntityManager = this.dataSource): Promise<void> {
     const ids = [...new Set([...session.participants, session.shortSummaryAuthor, session.longSummaryAuthor].filter((id): id is string => !!id))]
     for (const id of ids) {
-      const rows = await this.dataSource.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id=? AND jdr_table_id=? AND is_player=1', [id, tableId]) as unknown[]
-      if (!rows.length) throw new Error('Personnage joueur introuvable pour cette table.')
+      // The legacy table still accepts historical Actor UUIDs absent from the
+      // codex/cache. Explicit profiles of the other table are never valid.
+      const rows = await manager.query('SELECT jdr_table_id,is_player FROM pf2_player_character_profile WHERE npc_id=?', [id]) as Array<{jdr_table_id:string;is_player:number}>
+      if (tableId === LEGACY_JDR_TABLE_ID) {
+        if (rows.some(row=>row.jdr_table_id!==tableId)) throw new Error('Personnage joueur hors de cette table.')
+      } else if (!rows.some(row=>row.jdr_table_id===tableId && row.is_player===1)) {
+        throw new Error('Personnage joueur introuvable pour cette table.')
+      }
     }
   }
 

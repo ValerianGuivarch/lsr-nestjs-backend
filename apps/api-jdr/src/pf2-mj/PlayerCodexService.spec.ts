@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DataSource } from 'typeorm'
 import { Pf2PersistenceService } from '../pf2-storage/Pf2PersistenceService'
 import { PlayerCodexService } from './PlayerCodexService'
+import { Pf2WikiSessionsController } from '../pf2-sessions/Pf2WikiSessionsController'
 
 describe('PlayerCodexService', () => {
   let root = ''; let source: DataSource | undefined
@@ -59,6 +60,11 @@ describe('PlayerCodexService', () => {
     await persistence.createSession({ sessionNumber: 2, participants: ['ghost-hero', 'ghost-hero'], sessionXp: 1450 }, 'season-of-ghosts')
     await expect(persistence.createSession({ sessionNumber: 3, participants: ['society-hero'] }, 'season-of-ghosts')).rejects.toThrow('introuvable')
     await expect(persistence.createSession({ sessionNumber: 3, participants: ['Actor.Hero123'] }, 'season-of-ghosts')).rejects.toThrow('introuvable')
+    await expect(persistence.createSession({sessionNumber:3,participants:['ghost-hero']})).rejects.toThrow('hors de cette table')
+    const legacy = (await persistence.listSessions())[0]
+    await expect(persistence.updateSession(legacy.id,{shortSummaryAuthor:'ghost-hero'})).rejects.toThrow('hors de cette table')
+    expect(await persistence.getSession(legacy.id)).toMatchObject({sessionXp:350,shortSummaryAuthor:null})
+
     await expect(codex.listPlayers()).resolves.toEqual([expect.objectContaining({ npcId: 'society-hero' })])
     await expect(codex.listPlayers('season-of-ghosts')).resolves.toHaveLength(2)
     const result = await codex.myCharacters('BothTables')
@@ -87,6 +93,35 @@ describe('PlayerCodexService', () => {
     expect(await persistence.hasActiveSessionDiscordChannel('season-of-ghosts')).toBe(false)
     expect(await source!.query('SELECT * FROM pf2_session_coin_award')).toEqual([])
     expect(await persistence.getSession(legacy.id)).toMatchObject({sessionXp:0})
+  })
+
+  it('connects onboarding, session closure, Wiki publication and independent progression on one SQLite database',async()=>{
+    const {persistence,codex}=await open()
+    const owner='123456789012345678'
+    await persistence.addWikiAccountLink(owner,'SharedPlayer')
+    await persistence.saveRecord('pnj',{id:'society-pj',nom:'Society'})
+    await codex.createCharacter({npcId:'society-pj',displayName:'Society',wikiPageTitle:'Personnage:Society',isPlayer:true,foundryActorUuid:'Actor.Society'})
+    await codex.assignPlayerOwner(owner,'society-pj')
+    const created=await codex.createGhostsPlayer({displayName:'Ghost',discordUserId:owner}) as {npcId:string}
+    const legacy=await persistence.createSession({sessionNumber:1,participants:['Actor.Society'],sessionXp:350})
+    await persistence.rememberSessionDiscordChannel(legacy.id,'legacy-channel','legacy-guild')
+    const ghost=await persistence.startGhostsSession({id:'ghost-integration',title:'Ghosts',participants:[created.npcId],inGameStartDate:'7223-06-01'},'ghost-channel','ghost-guild')
+    await persistence.finishGhostsSession('ghost-channel','ghost-guild',1050,'7223-06-02')
+    const discord={synchronizeResumeShortSummary:jest.fn().mockResolvedValue({status:'created',messageId:'mock-ghost-summary'}),setResumePublication:jest.fn()}
+    const wiki=new Pf2WikiSessionsController(persistence,discord as never,codex)
+    await wiki.update(ghost.id,{shortSummary:'Résumé de test'},'season-of-ghosts')
+    expect((await wiki.list(undefined,'season-of-ghosts')).sessions).toEqual([])
+    await wiki.setPublication(ghost.id,{published:true},'season-of-ghosts')
+    expect((await wiki.list(undefined,'season-of-ghosts')).sessions).toEqual([expect.objectContaining({id:ghost.id,sessionNumber:1,sessionXp:1050,discordMessageId:'mock-ghost-summary',inGameEndDate:'7223-06-02'})])
+    expect(discord.setResumePublication).not.toHaveBeenCalled()
+    expect(discord.synchronizeResumeShortSummary).toHaveBeenCalledTimes(1)
+    expect(await persistence.getSession(legacy.id)).toEqual(legacy)
+    expect(await persistence.hasActiveSessionDiscordChannel()).toBe(true)
+    expect(await source!.query('SELECT * FROM pf2_session_coin_award')).toEqual([])
+    expect((await codex.myCharacters('SharedPlayer')).characters).toEqual(expect.arrayContaining([
+      expect.objectContaining({npcId:'society-pj',progression:expect.objectContaining({totalXp:350,level:2})}),
+      expect.objectContaining({npcId:created.npcId,progression:expect.objectContaining({totalXp:1050,level:2,xpIntoLevel:50})}),
+    ]))
   })
 
   it('stores guided character sections and enforces wiki/Discord permissions and level switching', async () => {
