@@ -47,6 +47,24 @@ describe('PlayerCodexService', () => {
     expect(await codex.listPlayerAssignments()).toEqual([expect.objectContaining({npcId:'society-hero'})])
   })
 
+  it('opens and closes actorless sessions atomically with XP and no coin awards', async () => {
+    const { persistence, codex } = await open()
+    await persistence.saveRecord('pnj', {id:'ghost',nom:'Ghost'})
+    await codex.createCharacter({npcId:'ghost',displayName:'Ghost',wikiPageTitle:'Personnage:Ghost',isPlayer:true,jdrTableId:'season-of-ghosts'})
+    const legacy = await persistence.createSession({sessionNumber:1,participants:['Actor.Legacy']})
+    await persistence.rememberSessionDiscordChannel(legacy.id,'a','society')
+    const ghost = await persistence.startGhostsSession({id:'ghost-session',title:'Ghosts',participants:['ghost']},'b','ghosts')
+    expect(ghost.sessionNumber).toBe(1)
+    await expect(persistence.startGhostsSession({id:'duplicate',participants:['ghost']},'c','ghosts')).rejects.toThrow('déjà active')
+    await expect(persistence.finishGhostsSession('b','society',1000)).rejects.toThrow('Aucune séance')
+    await expect(persistence.finishGhostsSession('b','ghosts',1000)).resolves.toMatchObject({sessionXp:1000})
+    await expect(persistence.finishGhostsSession('b','ghosts',1000)).rejects.toThrow('Aucune séance')
+    expect(await persistence.hasActiveSessionDiscordChannel()).toBe(true)
+    expect(await persistence.hasActiveSessionDiscordChannel('season-of-ghosts')).toBe(false)
+    expect(await source!.query('SELECT * FROM pf2_session_coin_award')).toEqual([])
+    expect(await persistence.getSession(legacy.id)).toMatchObject({sessionXp:0})
+  })
+
   it('stores guided character sections and enforces wiki/Discord permissions and level switching', async () => {
     const { persistence, codex } = await open()
     const ids = ['npc_pj_pepin', 'npc_pj_sashka', 'npc_pj_zab', 'npc_pj_vaga', 'npc_pj_neyla_ketta']

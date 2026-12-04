@@ -1226,6 +1226,39 @@ export class Pf2PersistenceService implements OnModuleInit {
     return this.getSession(current.id, tableId)
   }
 
+  /** Atomic start/finish for the actorless table; no legacy reward outbox. */
+  async startGhostsSession(input: Pf2SessionInput, channelId: string, guildId: string): Promise<Pf2Session> {
+    const tableId = 'season-of-ghosts'
+    const id = this.requiredSessionId(input.id)
+    if (!channelId || !guildId) throw new Error('Salon Discord absent.')
+    await this.dataSource.transaction(async manager => {
+      const active = await manager.query('SELECT 1 FROM pf2_session_discord_context c JOIN pf2_session s ON s.id=c.session_id WHERE s.jdr_table_id=? AND c.ended_at IS NULL', [tableId]) as unknown[]
+      if (active.length) throw new Error('Une séance est déjà active pour cette table.')
+      const rows = await manager.query('SELECT COALESCE(MAX(session_number),0)+1 AS next FROM pf2_session WHERE jdr_table_id=?', [tableId]) as Array<{next:number}>
+      const session = this.sessionInput({ ...input, sessionNumber: rows[0].next, published:false, sessionXp:0, shortSummaryXp:0, longSummaryXp:0 })
+      if (!session.participants.length) throw new Error('Aucun PJ présent.')
+      await this.assertSessionCharacters(tableId, session)
+      await manager.query('INSERT INTO pf2_session (id,jdr_table_id,session_number,date,in_game_start_date,in_game_end_date,title,participants,session_xp,published) VALUES (?,?,?,?,?,?,?,?,0,0)', [id,tableId,session.sessionNumber,session.date,session.inGameStartDate,session.inGameEndDate,session.title,JSON.stringify(session.participants)])
+      await manager.query('INSERT INTO pf2_session_discord_context(session_id,channel_id,guild_id) VALUES (?,?,?)',[id,channelId,guildId])
+    })
+    return (await this.getSession(id,tableId))!
+  }
+
+  async finishGhostsSession(channelId: string, guildId: string, xp: number, endDate?: string): Promise<Pf2Session> {
+    const tableId = 'season-of-ghosts'
+    if (!Number.isSafeInteger(xp) || xp < 0 || xp > 100000) throw new Error('XP invalide.')
+    let id = ''
+    await this.dataSource.transaction(async manager => {
+      const rows = await manager.query('SELECT s.id,s.in_game_end_date FROM pf2_session s JOIN pf2_session_discord_context c ON c.session_id=s.id WHERE s.jdr_table_id=? AND c.channel_id=? AND c.guild_id=? AND c.ended_at IS NULL', [tableId,channelId,guildId]) as Array<{id:string;in_game_end_date:string}>
+      if (rows.length !== 1) throw new Error('Aucune séance active unique dans ce salon.')
+      id = rows[0].id
+      const date = this.optionalDate(endDate, rows[0].in_game_end_date)
+      await manager.query('UPDATE pf2_session SET session_xp=?,in_game_end_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND jdr_table_id=?',[xp,date,id,tableId])
+      await manager.query('UPDATE pf2_session_discord_context SET ended_at=CURRENT_TIMESTAMP WHERE session_id=? AND ended_at IS NULL',[id])
+    })
+    return (await this.getSession(id,tableId))!
+  }
+
   async sessionFinishReport(sessionId: string): Promise<{ xpTotal: number; content: string } | null> {
     const rows = await this.dataSource.query('SELECT xp_total, content FROM pf2_session_finish_report WHERE session_id=? LIMIT 1', [sessionId]) as Array<{ xp_total: number; content: string }>
     return rows.length ? { xpTotal: Number(rows[0].xp_total), content: rows[0].content } : null

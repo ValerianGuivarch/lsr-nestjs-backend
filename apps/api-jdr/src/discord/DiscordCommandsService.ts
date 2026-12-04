@@ -1,3 +1,4 @@
+import { ghostsCommandDefinitions, handleGhostsCommand } from './GhostsDiscordCommands'
 import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common'
 import { randomBytes, randomInt } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -131,6 +132,18 @@ export class DiscordCommandsService {
   private readonly publishingQuestChoices = new Set<string>()
   private readonly choiceForumChannelId = process.env['PF2_DISCORD_QUEST_FORUM_CHANNEL_ID']?.trim() || '1536259632455094412'
   constructor(private readonly persistence: Pf2PersistenceService, private readonly foundry: FoundryRelayService, private readonly playerCodex?: PlayerCodexService, private readonly mediaWiki?: MediaWikiClientService, @Inject(forwardRef(() => DiscordService)) private readonly discord?: DiscordService, private readonly journals?: Pf2JournalsService, private readonly requests?: Pf2RequestService, private readonly questPilot?: DiscordQuestPilotService, private readonly reputations?: Pf2ReputationService) {}
+
+  ghostsDefinitions(): RESTPostAPIApplicationGuildCommandsJSONBody[] {
+    return [...ghostsCommandDefinitions(), ...this.definitions().filter(command => command.name === 'wiki')]
+  }
+
+  async handleGhosts(interaction: ChatInputCommandInteraction): Promise<void> {
+    if (interaction.commandName === 'wiki') {
+      await this.wikiCommand(interaction)
+      return
+    }
+    await handleGhostsCommand(interaction, this.persistence, this.playerCodex)
+  }
 
   definitions(): RESTPostAPIApplicationGuildCommandsJSONBody[] {
     return [

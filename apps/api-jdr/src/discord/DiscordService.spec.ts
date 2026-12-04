@@ -256,3 +256,28 @@ describe('Discord forum quest catalogue synchronization', () => {
   })
 
 })
+
+
+describe('Discord table routing', () => {
+  const keys = ['DISCORD_GUILD_ID','DISCORD_SEASON_OF_GHOSTS_GUILD_ID'] as const
+  const old = keys.map(key => process.env[key])
+  beforeEach(() => { process.env.DISCORD_GUILD_ID='society'; process.env.DISCORD_SEASON_OF_GHOSTS_GUILD_ID='ghosts' })
+  afterEach(() => keys.forEach((key,i) => { if(old[i]===undefined) delete process.env[key]; else process.env[key]=old[i] }))
+  it('routes each guild separately and blocks legacy components and unknown guilds', async () => {
+    const commands = {handle:jest.fn(),handleGhosts:jest.fn(),handleButton:jest.fn()}
+    const service = new DiscordService(commands as never, {} as never, {} as never)
+    const interaction = (guildId:string,chat:boolean) => ({
+      guildId, isAutocomplete:()=>false,isChatInputCommand:()=>chat,isStringSelectMenu:()=>false,
+      isUserSelectMenu:()=>false,isModalSubmit:()=>false,isButton:()=>!chat,isRepliable:()=>true,reply:jest.fn(),
+    })
+    const society=interaction('society',true), ghosts=interaction('ghosts',true), unknown=interaction('other',true), button=interaction('ghosts',false)
+    for(const item of [society,ghosts,unknown,button]) await service.routeInteraction(item as never)
+    expect(commands.handle).toHaveBeenCalledTimes(1)
+    expect(commands.handle).toHaveBeenCalledWith(society)
+    expect(commands.handleGhosts).toHaveBeenCalledTimes(1)
+    expect(commands.handleGhosts).toHaveBeenCalledWith(ghosts)
+    expect(commands.handleButton).not.toHaveBeenCalled()
+    expect(unknown.reply).toHaveBeenCalled()
+    expect(button.reply).toHaveBeenCalled()
+  })
+})
