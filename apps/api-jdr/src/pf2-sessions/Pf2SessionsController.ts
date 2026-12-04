@@ -84,6 +84,9 @@ export class Pf2SessionsController {
     }
   }
 
+  @Get('ghosts/planning')
+  async ghostsPlanning() { return this.persistence.ghostsPlanning() }
+
   @Get(':id')
   async get(
     @Param('id') id: string,

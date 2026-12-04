@@ -101,8 +101,9 @@ export async function handleGhostsCommand(
       } else {
         const date = interaction.options.getString('date',true).trim()
         if (!validPlanningDate(date,todayParis())) throw new Error('Date invalide ou passée.')
-        await channel.send({content:'**La Saison des Fantômes — prochaine séance : ' + date + '**',allowedMentions:{parse:[]}})
-        await interaction.editReply('Date annoncée.')
+        await persistence.setGhostsPlanning(date,interaction.guildId,interaction.channelId)
+        try { await channel.send({content:'**La Saison des Fantômes — prochaine séance : ' + date + '**',allowedMentions:{parse:[]}}) } catch { await interaction.editReply('Date enregistrée, mais annonce Discord non envoyée.'); return }
+        await interaction.editReply('Date enregistrée et annoncée.')
       }
       return
     }

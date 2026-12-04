@@ -1227,6 +1227,18 @@ export class Pf2PersistenceService implements OnModuleInit {
   }
 
   /** Atomic start/finish for the actorless table; no legacy reward outbox. */
+  async ghostsPlanning(): Promise<{date:string;guildId:string;channelId:string}|null> {
+    const rows = await this.dataSource.query('SELECT planned_date AS date,guild_id AS guildId,channel_id AS channelId FROM pf2_ghosts_planning WHERE id=1')
+    return rows[0] ?? null
+  }
+
+  async setGhostsPlanning(date: string, guildId: string, channelId: string): Promise<void> {
+    const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris'}).format(new Date())
+    const parsed = new Date(date+'T00:00:00Z')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10)!==date || date<today || !guildId || !channelId) throw new Error('Date ou contexte de planification invalide.')
+    await this.dataSource.query('INSERT INTO pf2_ghosts_planning(id,planned_date,guild_id,channel_id) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET planned_date=excluded.planned_date,guild_id=excluded.guild_id,channel_id=excluded.channel_id,updated_at=CURRENT_TIMESTAMP',[date,guildId,channelId])
+  }
+
   async startGhostsSession(input: Pf2SessionInput, channelId: string, guildId: string): Promise<Pf2Session> {
     const tableId = 'season-of-ghosts'
     const id = this.requiredSessionId(input.id)
@@ -1240,6 +1252,7 @@ export class Pf2PersistenceService implements OnModuleInit {
       await this.assertSessionCharacters(tableId, session)
       await manager.query('INSERT INTO pf2_session (id,jdr_table_id,session_number,date,in_game_start_date,in_game_end_date,title,participants,session_xp,published) VALUES (?,?,?,?,?,?,?,?,0,0)', [id,tableId,session.sessionNumber,session.date,session.inGameStartDate,session.inGameEndDate,session.title,JSON.stringify(session.participants)])
       await manager.query('INSERT INTO pf2_session_discord_context(session_id,channel_id,guild_id) VALUES (?,?,?)',[id,channelId,guildId])
+      await manager.query('DELETE FROM pf2_ghosts_planning WHERE id=1 AND planned_date=? AND guild_id=?',[session.date,guildId])
     })
     return (await this.getSession(id,tableId))!
   }
@@ -2090,6 +2103,11 @@ export class Pf2PersistenceService implements OnModuleInit {
       await manager.query('ALTER TABLE pf2_player_character_profile ADD COLUMN foundry_actor_uuid TEXT')
       await manager.query('CREATE UNIQUE INDEX idx_pf2_profile_foundry_actor ON pf2_player_character_profile(foundry_actor_uuid) WHERE foundry_actor_uuid IS NOT NULL')
       await manager.query('CREATE INDEX idx_pf2_profile_table_players ON pf2_player_character_profile(jdr_table_id, is_player)')
+    })
+    await this.applyMigration('064-preparation-table-and-planning', async manager => {
+      await manager.query("ALTER TABLE pf2_session_preparation ADD COLUMN jdr_table_id TEXT NOT NULL DEFAULT 'pathfinder-society' CHECK (jdr_table_id IN ('pathfinder-society','season-of-ghosts'))")
+      await manager.query('CREATE INDEX idx_pf2_preparation_table ON pf2_session_preparation(jdr_table_id,updated_at)')
+      await manager.query("CREATE TABLE pf2_ghosts_planning (id INTEGER PRIMARY KEY CHECK(id=1), planned_date TEXT NOT NULL, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
     })
     await this.assertDatabaseIntegrity(this.dataSource, 'base SQLite après migrations')
   }

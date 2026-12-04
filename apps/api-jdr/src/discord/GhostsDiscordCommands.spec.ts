@@ -18,7 +18,9 @@ describe('Ghosts Discord planning and selection', () => {
   })
   it('announces the chosen date without changing legacy scheduling',async()=>{
     const i=command('valider-date-seance',{date:'2099-12-01'})
-    await handleGhostsCommand(i as never,{} as never,undefined)
+    const db={setGhostsPlanning:jest.fn()}
+    await handleGhostsCommand(i as never,db as never,undefined)
+    expect(db.setGhostsPlanning).toHaveBeenCalledWith('2099-12-01','ghosts','table')
     expect(i.channel.send).toHaveBeenCalledWith(expect.objectContaining({content:expect.stringContaining('2099-12-01')}))
   })
   it('requires an authorized selection from the same user, guild and channel; consumes it once',async()=>{

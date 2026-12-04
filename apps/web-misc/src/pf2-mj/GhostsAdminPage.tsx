@@ -1,3 +1,4 @@
+import GhostsPreparations from './GhostsPreparations'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -53,10 +54,11 @@ export default function GhostsAdminPage({view}:{view:'players'|'journal'|'sessio
       <div className="player-hub-grid">{data.characters.map(c=><article className="player-hub-tile" key={c.npcId}><strong>{c.displayName}</strong><span>{c.owners.map(o=>o.wikiUsername).join(', ')||'Sans propriétaire'}</span><small>Niveau {c.progression.level} · {c.progression.totalXp} XP cumulés · {c.progression.xpIntoLevel}/1000 XP</small></article>)}</div>
     </>}
     {view==='journal'&&<div className="player-hub-panel"><h2>La Saison des Fantômes</h2><p>Campagne de cette table. Le catalogue et les documents restent communs.</p><Link to="/pf2-mj/campaigns/season-of-ghosts">Ouvrir la campagne</Link></div>}
+    {view==='sessions'&&<GhostsPreparations/>}
     {view!=='players'&&<div className="player-hub-panel"><h2>Historique des séances</h2>{!loading&&!sessions.length&&<p>Aucune séance enregistrée.</p>}
       {sessions.map(s=><article key={s.id}><h3>Séance {s.sessionNumber} — {s.title||'Sans titre'}</h3><p>{s.date||'Date non renseignée'} · {s.sessionXp} XP par PJ · {s.published?'Publiée':'Brouillon'}</p><p>En jeu : {s.inGameStartDate||'—'} → {s.inGameEndDate||'—'}</p></article>)}
       <a href="https://wiki.l7r.fr/wiki/Sp%C3%A9cial:PF2GhostsSessions">Ouvrir les séances et résumés dans le Wiki</a>
-      {view==='sessions'&&<p>Les préparations détaillées ne sont pas encore raccordées à cette table. Les outils de quêtes et Foundry restent désactivés ici.</p>}
+
     </div>}
   </section>
 }
