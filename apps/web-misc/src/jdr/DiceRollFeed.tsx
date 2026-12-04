@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { JdrApiClient, RollState } from './JdrApiClient'
+import { JdrApiClient, type RollState, type DiceRollDto } from './JdrApiClient'
 
 interface DiceRollFeedProps {
   jdrSlug: string

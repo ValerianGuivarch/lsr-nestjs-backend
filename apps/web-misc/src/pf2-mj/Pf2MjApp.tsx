@@ -1123,7 +1123,8 @@ function ScenarioPackagePanel({ scenarioId, onOpenReference, preparationStatus, 
             ? 'Scènes détectées dans Foundry'
             : 'À préparer dans Foundry'
   const foundryActionLabel = deployment?.status === 'failed' ? 'Relancer la synchronisation' : status ? 'Mettre Foundry à jour' : null
-  const bestiary = [...actors.filter((actor) => actor.type === 'reference' || actor.type === 'custom').reduce((groups, actor) => {
+  const bestiary = [...actors.reduce((groups, actor) => {
+    if (actor.type !== 'reference' && actor.type !== 'custom') return groups
     const source = actor.type === 'reference' ? (actor.uuid || (typeof actor.lookup === 'string' ? actor.lookup : 'Référence PF2')) : 'Acteur mécanique du package'
     const key = `${actor.type}:${source}:${actor.name ?? actor.key ?? ''}`
     const current = groups.get(key)
