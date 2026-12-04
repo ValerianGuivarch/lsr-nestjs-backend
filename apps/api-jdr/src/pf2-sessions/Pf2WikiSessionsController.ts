@@ -188,7 +188,6 @@ export class Pf2WikiSessionsController {
     this.assertTable(table)
     if (table === 'season-of-ghosts') {
       const input = this.editableInput(body ?? {})
-      delete input.content
       const resume = await this.persistence.updateSession(id,input,table).catch(error=>{throw new HttpException(error instanceof Error?error.message:'Séance invalide.',HttpStatus.BAD_REQUEST)})
       if (!resume) throw new NotFoundException('Séance introuvable.')
       return {resume,discord:resume.published ? await this.synchronizeGhostsDiscord(resume) : {status:'skipped',reason:'Brouillon non publié.'}}

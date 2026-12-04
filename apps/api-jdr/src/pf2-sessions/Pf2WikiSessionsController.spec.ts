@@ -57,7 +57,7 @@ describe('Pf2WikiSessionsController', () => {
     const discord = {setResumePublication:jest.fn(),synchronizeResumeShortSummary:jest.fn().mockResolvedValue({status:'created',messageId:'ghost-message'})}
     const controller = new Pf2WikiSessionsController(db as never,discord as never,{} as never)
     await expect(controller.update('ghost-1',{shortSummary:'Résumé',content:[],shortSummaryXp:999},'season-of-ghosts')).resolves.toMatchObject({resume:{shortSummary:'Résumé'},discord:{status:'skipped'}})
-    expect(db.updateSession).toHaveBeenCalledWith('ghost-1',{shortSummary:'Résumé'},'season-of-ghosts')
+    expect(db.updateSession).toHaveBeenCalledWith('ghost-1',{shortSummary:'Résumé',content:[]},'season-of-ghosts')
     await expect(controller.setPublication('ghost-1',{published:true},'season-of-ghosts')).resolves.toMatchObject({resume:{published:true}})
     await expect(controller.update('resume-1',{title:'Wrong'},'season-of-ghosts')).rejects.toThrow('Séance introuvable')
     await expect(controller.remove('resume-1','season-of-ghosts')).rejects.toThrow('Séance introuvable')

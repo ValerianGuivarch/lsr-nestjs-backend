@@ -366,7 +366,8 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
     return this.character(npcId)
   }
   async addCharacterFaction(npcId: string, factionId: string): Promise<unknown> {
-    await this.character(npcId)
+    const character = await this.character(npcId) as {jdrTableId:JdrTableId}
+    if (!JDR_TABLES[character.jdrTableId].reputationsEnabled) throw new BadRequestException('Factions désactivées pour cette table.')
     for (const faction of await this.playerFactionAncestors(factionId)) {
       await this.db.query('INSERT OR IGNORE INTO pf2_player_character_faction (npc_id, player_faction_id) VALUES (?, ?)', [npcId, faction.id])
     }
@@ -433,17 +434,18 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
               COALESCE(c.portrait_known, 1) AS portraitKnown
        FROM pf2_player_character_profile p
        LEFT JOIN pf2_player_character_contact c ON c.player_npc_id = p.npc_id AND c.contact_npc_id = ?
-       WHERE p.is_player = 1
+       WHERE p.is_player = 1 AND p.jdr_table_id=?
        ORDER BY p.display_name COLLATE NOCASE`,
-      [contactNpcId],
+      [contactNpcId,LEGACY_JDR_TABLE_ID],
     ) as Array<{ npcId: string; displayName: string; wikiPageTitle: string; selected: number; portraitKnown: number }>
     return rows.map(row => ({ ...row, selected: row.selected === 1, portraitKnown: row.portraitKnown === 1 }))
   }
 
   async setPlayerContact(playerNpcId: string, contactNpcId: string, enabled: boolean): Promise<void> {
-    const players = await this.db.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id = ? AND is_player = 1 LIMIT 1', [playerNpcId]) as Array<Record<string, unknown>>
+    const players = await this.db.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id = ? AND is_player = 1 AND jdr_table_id=? LIMIT 1', [playerNpcId,LEGACY_JDR_TABLE_ID]) as Array<Record<string, unknown>>
     if (!players.length) throw new BadRequestException('Le personnage choisi n’est pas marqué comme PJ.')
     if (!(await this.persistence.getRecord('pnj', contactNpcId))) throw new NotFoundException('PNJ contact introuvable.')
+    if ((await this.db.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id=? AND jdr_table_id<>?',[contactNpcId,LEGACY_JDR_TABLE_ID])).length) throw new BadRequestException('Contact hors de cette table.')
     if (playerNpcId === contactNpcId) throw new BadRequestException('Un PJ ne peut pas être son propre contact.')
     if (enabled) {
       await this.ensureContactProfile(contactNpcId)
@@ -721,9 +723,10 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
     const table = JDR_TABLES[tableId]
     let xpIdentity: string | null = row.npc_id
     if (table.foundryEnabled) {
+      const links = await this.db.query('SELECT foundry_uuid FROM pf2_foundry_wiki_pj_link WHERE npc_id=?',[row.npc_id]) as Array<{foundry_uuid:string}>
       const name = normalizeCharacterHelpName(row.npc_id === 'npc_pj_neyla_ketta' ? 'Neyla' : row.display_name)
       const candidates = (await this.persistence.readFoundryActorCache()).filter(actor => normalizeCharacterHelpName(actor.name).startsWith(name + ' ('))
-      xpIdentity = row.foundry_actor_uuid ?? (candidates.length === 1 ? candidates[0].uuid : null)
+      xpIdentity = row.foundry_actor_uuid ?? (links.length === 1 ? links[0].foundry_uuid : links.length === 0 && candidates.length === 1 ? candidates[0].uuid : null)
     }
     const progression = xpIdentity ? progressionForTable(tableId, recordedXpForCharacter(tableId, xpIdentity, await this.persistence.listSessions(tableId))) : null
     const backgrounds = await this.db.query('SELECT content FROM pf2_player_character_background WHERE npc_id = ? LIMIT 1', [row.npc_id]) as Array<{ content: string }>

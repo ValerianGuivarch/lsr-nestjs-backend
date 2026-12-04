@@ -20,6 +20,15 @@ describe('PlayerCodexService', () => {
     await persistence.saveRecord('pnj', { id: 'janira', nom: 'Janira Gavix', factions: ['Secret MJ'] })
     return { persistence, codex: new PlayerCodexService(source!, persistence) }
   }
+  it('keeps Ghosts characters out of legacy contacts and factions',async()=>{
+    const {codex,persistence}=await open()
+    await persistence.saveRecord('pnj',{id:'ghost-contact-test',nom:'Ghost'})
+    await codex.createCharacter({npcId:'ghost-contact-test',displayName:'Ghost',wikiPageTitle:'Personnage:Ghost',isPlayer:true,jdrTableId:'season-of-ghosts'})
+    expect(await codex.contactPlayers('janira')).toEqual([])
+    await expect(codex.setPlayerContact('ghost-contact-test','janira',true)).rejects.toThrow()
+    await expect(codex.addCharacterFaction('ghost-contact-test','whatever')).rejects.toThrow('désactivées')
+  })
+
   it('creates a Ghosts PJ and its ownership in the MJ directory without Foundry',async()=>{
     const {codex,persistence}=await open()
     const owner='399621722158137346'

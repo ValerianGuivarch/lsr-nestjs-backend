@@ -365,7 +365,7 @@
               '<label>Auteur résumé long<select name="longSummaryAuthor">' + selectOptions( session.longSummaryAuthor, true ) + '</select></label>' +
               '<label>Niveau du personnage au début de la séance — résumé long<input data-long-summary-level type="text" readonly value="' + escapeHtml( summaryRewardText( session.longSummaryLevelAtStart, session.longSummaryXp ) ) + '"></label>' +
             '</div>' +
-            ( state.canAdmin && !ghosts ? contentEditorHtml( session ) : '' ) +
+            ( state.canAdmin ? contentEditorHtml( session ) : '' ) +
             '<fieldset class="pf2-participants"><legend>Participants</legend><div class="pf2-participant-grid">' + participantChecks + '</div></fieldset>' +
             '<label class="pf2-summary-editor">Résumé court<textarea name="shortSummary" rows="12">' + escapeHtml( session.shortSummary || '' ) + '</textarea>' +
               '<div class="pf2-summary-link-tools">' +
@@ -519,7 +519,7 @@
         form.addEventListener( 'submit', function ( event ) {
             event.preventDefault();
             var payload = editorPayload( form );
-            if ( state.canAdmin && !ghosts ) {
+            if ( state.canAdmin ) {
                 payload.content = Array.from( form.querySelectorAll( '[data-content-row]' ) ).map( function ( row ) {
                     var scenarioId = row.querySelector( '[data-content-scenario]' ).value;
                     var componentId = row.querySelector( '[data-content-component]' ).value;

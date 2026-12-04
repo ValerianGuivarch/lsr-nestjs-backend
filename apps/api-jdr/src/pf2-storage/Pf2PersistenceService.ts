@@ -1,4 +1,4 @@
-import { LEGACY_JDR_TABLE_ID, isJdrTableId, type JdrTableId } from '../pf2-tables/JdrTables'
+import { LEGACY_JDR_TABLE_ID, isJdrTableId, tableForCampaign, type JdrTableId } from '../pf2-tables/JdrTables'
 import { migrateFoundryItemEdits } from '../foundry/FoundryItemEdits'
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
@@ -1201,7 +1201,7 @@ export class Pf2PersistenceService implements OnModuleInit {
     const id = input.id === undefined ? randomUUID() : this.requiredSessionId(input.id)
     const session = this.sessionInput(input)
     await this.assertSessionCharacters(tableId, session)
-    const content = await this.sessionContentInput(input.content, [])
+    const content = await this.sessionContentInput(input.content, [], tableId)
     await this.assertAvailableSessionNumber(session.sessionNumber, tableId)
     await this.dataSource.transaction(async (manager) => {
       await manager.query('INSERT INTO pf2_session (id, jdr_table_id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, published, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)', [id, tableId, session.sessionNumber, session.date, session.inGameStartDate, session.inGameEndDate, session.title, JSON.stringify(session.participants), session.longSummaryAuthor, session.shortSummaryAuthor, session.sessionXp, session.longSummaryXp, session.shortSummaryXp, session.shortSummary, session.published ? 1 : 0])
@@ -1217,7 +1217,7 @@ export class Pf2PersistenceService implements OnModuleInit {
     if (!current) return null
     const session = this.sessionInput(input, current)
     await this.assertSessionCharacters(tableId, session)
-    const content = await this.sessionContentInput(input.content, current.content ?? [])
+    const content = await this.sessionContentInput(input.content, current.content ?? [], tableId)
     await this.assertAvailableSessionNumber(session.sessionNumber, tableId, current.id)
     await this.dataSource.transaction(async (manager) => {
       await manager.query('UPDATE pf2_session SET session_number = ?, date = ?, in_game_start_date = ?, in_game_end_date = ?, title = ?, participants = ?, long_summary_author = ?, short_summary_author = ?, session_xp = ?, long_summary_xp = ?, short_summary_xp = ?, short_summary = ?, published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [session.sessionNumber, session.date, session.inGameStartDate, session.inGameEndDate, session.title, JSON.stringify(session.participants), session.longSummaryAuthor, session.shortSummaryAuthor, session.sessionXp, session.longSummaryXp, session.shortSummaryXp, session.shortSummary, session.published ? 1 : 0, current.id])
@@ -1273,7 +1273,7 @@ export class Pf2PersistenceService implements OnModuleInit {
   }
 
   async sessionFinishReport(sessionId: string): Promise<{ xpTotal: number; content: string } | null> {
-    const rows = await this.dataSource.query('SELECT xp_total, content FROM pf2_session_finish_report WHERE session_id=? LIMIT 1', [sessionId]) as Array<{ xp_total: number; content: string }>
+    const rows = await this.dataSource.query('SELECT r.xp_total, r.content FROM pf2_session_finish_report r JOIN pf2_session s ON s.id=r.session_id WHERE r.session_id=? AND s.jdr_table_id=? LIMIT 1', [sessionId,LEGACY_JDR_TABLE_ID]) as Array<{ xp_total: number; content: string }>
     return rows.length ? { xpTotal: Number(rows[0].xp_total), content: rows[0].content } : null
   }
 
@@ -1281,6 +1281,8 @@ export class Pf2PersistenceService implements OnModuleInit {
     if (!/^[a-f0-9-]{36}$/i.test(sessionId)) throw new Error('ID de séance invalide.')
     if (!Number.isSafeInteger(xpTotal) || xpTotal < 0 || xpTotal > 10_000_000) throw new Error('XP total invalide.')
     await this.dataSource.transaction(async manager => {
+      const sessions = await manager.query('SELECT 1 FROM pf2_session WHERE id=? AND jdr_table_id=?',[sessionId,LEGACY_JDR_TABLE_ID])
+      if (!sessions.length) throw new Error('Séance historique introuvable.')
       // Freeze the recipient list on the very first confirmed report; a retry
       // must not credit a new participant or resurrect a historically manual award.
       const previous = await manager.query('SELECT session_id FROM pf2_session_finish_report WHERE session_id=?',[sessionId]) as Array<{session_id:string}>
@@ -2390,7 +2392,7 @@ export class Pf2PersistenceService implements OnModuleInit {
     return sessions.map((session) => ({ ...session, content: bySession.get(session.id) ?? [] }))
   }
 
-  private async sessionContentInput(value: unknown, fallback: Pf2SessionContentLink[]): Promise<Pf2SessionContentLink[]> {
+  private async sessionContentInput(value: unknown, fallback: Pf2SessionContentLink[], tableId: JdrTableId): Promise<Pf2SessionContentLink[]> {
     if (value === undefined) return fallback.map((link, index) => ({ scenarioId: link.scenarioId, componentId: link.componentId ?? null, sortOrder: index }))
     if (!Array.isArray(value)) throw new Error('content doit être une liste de scénarios/composants joués.')
 
@@ -2423,12 +2425,14 @@ export class Pf2PersistenceService implements OnModuleInit {
     ) as Array<{ id: string; payload: string }>
 
     const entries = new Map<string, Record<string, unknown>>()
+    const roots = new Map<string,string>()
 
     for (const row of rows) {
       const entry = this.objectJson(row.payload)
 
       // L'entrée principale reste prioritaire si jamais un ID était dupliqué.
       entries.set(row.id, entry)
+      roots.set(row.id,row.id)
 
       const parts = Array.isArray(entry.parts) ? entry.parts : []
       for (const rawPart of parts) {
@@ -2440,6 +2444,7 @@ export class Pf2PersistenceService implements OnModuleInit {
 
         if (!partId || entries.has(partId)) continue
         entries.set(partId, rawPart)
+        roots.set(partId,row.id)
       }
     }
 
@@ -2447,6 +2452,7 @@ export class Pf2PersistenceService implements OnModuleInit {
       if (!entries.has(scenarioId)) {
         throw new Error(`Scénario de séance introuvable : ${scenarioId}.`)
       }
+      if (tableForCampaign(roots.get(scenarioId)!) !== tableId) throw new Error(`Scénario hors de cette table : ${scenarioId}.`)
     }
 
     for (const link of links) {

@@ -389,6 +389,23 @@ describe('Pf2PersistenceService', () => {
     await expect(service.wikiAccountLink('123456789012345678')).resolves.toBeNull()
   })
 
+  it('restricts new session content links to the campaign table including nested volumes',async()=>{
+    const service=await open()
+    await service.replaceCatalogueSnapshot({schemaVersion:2,meta:{},files:[],collections:[],arcs:[],sections:[],narrativeThreads:[],entries:[
+      {id:'season-of-ghosts',kind:'campaign',parts:[{id:'season-of-ghosts-volume-1',kind:'volume_aventure',playableComponents:[{id:'chapter',title:'Chapter',description:'',order:1,continuity:{mode:'free',returnToHubPossible:true,recommendedSameParty:false,notes:''}}]}]},
+      {id:'society-adventure',kind:'adventure',titleFr:'Éclaireurs'}
+    ]})
+    const link={scenarioId:'season-of-ghosts-volume-1',componentId:'chapter'}
+    const ghost=await service.createSession({sessionNumber:1,content:[link]},'season-of-ghosts')
+    expect(ghost.content).toEqual([{...link,sortOrder:0}])
+    const legacy=await service.createSession({sessionNumber:1,content:[{scenarioId:'society-adventure'}]})
+    await expect(service.updateSession(legacy.id,{content:[link]})).rejects.toThrow('hors de cette table')
+    await expect(service.updateSession(ghost.id,{content:[{scenarioId:'society-adventure'}]},'season-of-ghosts')).rejects.toThrow('hors de cette table')
+    await expect(service.saveSessionFinishReport(ghost.id,100,'test')).rejects.toThrow('historique introuvable')
+    expect(await service.sessionFinishReport(ghost.id)).toBeNull()
+    expect((await service.getSession(ghost.id,'season-of-ghosts'))?.content).toEqual([{...link,sortOrder:0}])
+  })
+
   it('links sessions to catalogue scenarios and optional playable components', async () => {
     const service = await open()
     await service.replaceCatalogueSnapshot({
