@@ -57,7 +57,7 @@ export class PlayerIdentityDirectoryService {
       this.persistence.listPlayerIdentities(),
       this.persistence.listWikiAccountLinks(),
       this.persistence.readFoundryActorCache(),
-      this.db.query('SELECT npc_id AS npcId, display_name AS displayName, wiki_page_title AS wikiPageTitle FROM pf2_player_character_profile WHERE is_player = 1') as Promise<WikiProfile[]>,
+      this.db.query('SELECT npc_id AS npcId, display_name AS displayName, wiki_page_title AS wikiPageTitle FROM pf2_player_character_profile WHERE is_player = 1 AND jdr_table_id = ?', ['pathfinder-society']) as Promise<WikiProfile[]>,
       this.db.query('SELECT discord_user_id AS discordUserId, npc_id AS npcId FROM pf2_player_character_owner') as Promise<Owner[]>,
       this.db.query('SELECT foundry_uuid AS foundryUuid, npc_id AS npcId FROM pf2_foundry_wiki_pj_link') as Promise<SavedLink[]>,
       this.db.query('SELECT npc_id AS npcId, channel_id AS channelId FROM pf2_player_discord_channel') as Promise<CharacterChannel[]>,

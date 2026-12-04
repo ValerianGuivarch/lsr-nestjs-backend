@@ -291,6 +291,39 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.db.query('SELECT * FROM pf2_player_character_profile ORDER BY display_name COLLATE NOCASE') as ProfileRow[]
     return Promise.all(rows.map(row => this.characterDto(row)))
   }
+  async ghostsAdminDirectory() {
+    const [players, owners, accounts, identities, sessions] = await Promise.all([
+      this.listPlayers('season-of-ghosts'), this.listPlayerAssignments('season-of-ghosts'),
+      this.persistence.listWikiAccountLinks(), this.persistence.listPlayerIdentities(),
+      this.persistence.listSessions('season-of-ghosts'),
+    ])
+    return {
+      characters: (players as Array<{npcId:string;displayName:string}>).map(player=>({
+        ...player, owners:owners.filter(owner=>owner.npcId===player.npcId),
+        progression:progressionForTable('season-of-ghosts',recordedXpForCharacter('season-of-ghosts',player.npcId,sessions)),
+      })),
+      accounts:accounts.map(account=>({discordUserId:account.discordUserId,wikiUsername:account.wikiUsername,
+        playerName:identities.find(identity=>identity.discordUserId===account.discordUserId)?.playerName??account.wikiUsername})),
+    }
+  }
+
+  async createGhostsPlayer(input: {displayName?:unknown;discordUserId?:unknown}) {
+    const displayName = this.required(typeof input?.displayName==='string'?input.displayName:'','Nom')
+    const discordUserId = typeof input?.discordUserId==='string'?input.discordUserId:''
+    if (!await this.persistence.wikiAccountLink(discordUserId)) throw new BadRequestException('Compte Discord/Wiki non associé.')
+    if (displayName.length>100 || /[\[\]{}|<>#\r\n]/.test(displayName)) throw new BadRequestException('Nom de personnage invalide.')
+    const npcId = 'player-'+randomUUID()
+    await this.db.transaction(async manager=>{
+      const title='Personnage:Saison des Fantômes/'+displayName
+      const existing=await manager.query('SELECT 1 FROM pf2_player_character_profile WHERE wiki_page_title=?',[title])
+      if(existing.length) throw new ConflictException('Ce nom de personnage existe déjà dans cette table.')
+      await this.persistence.saveRecord('pnj',{id:npcId,nom:displayName,description:'',aliases:[],factions:[],tags:[],statut:'Actif',scope:'global'})
+      await manager.query('INSERT INTO pf2_player_character_profile(npc_id,wiki_page_title,display_name,short_description,is_player,is_published,jdr_table_id) VALUES (?,?,?,?,1,0,?)',[npcId,title,displayName,'','season-of-ghosts'])
+      await manager.query('INSERT INTO pf2_player_character_owner(discord_user_id,npc_id) VALUES (?,?)',[discordUserId,npcId])
+    })
+    return this.character(npcId)
+  }
+
   async listPlayers(tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<unknown[]> {
     if (!isJdrTableId(tableId)) throw new BadRequestException('Table de JDR inconnue.')
     const rows = await this.db.query('SELECT * FROM pf2_player_character_profile WHERE is_player = 1 AND jdr_table_id=? ORDER BY display_name COLLATE NOCASE', [tableId]) as ProfileRow[]

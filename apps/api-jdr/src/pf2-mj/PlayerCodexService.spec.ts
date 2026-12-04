@@ -20,6 +20,19 @@ describe('PlayerCodexService', () => {
     await persistence.saveRecord('pnj', { id: 'janira', nom: 'Janira Gavix', factions: ['Secret MJ'] })
     return { persistence, codex: new PlayerCodexService(source!, persistence) }
   }
+  it('creates a Ghosts PJ and its ownership in the MJ directory without Foundry',async()=>{
+    const {codex,persistence}=await open()
+    const owner='399621722158137346'
+    await source!.query('INSERT INTO pf2_wiki_account_link(discord_user_id,wiki_username) VALUES (?,?)',[owner,'TestOwner'])
+    await expect(codex.createGhostsPlayer({displayName:'Invalid',discordUserId:'unknown'})).rejects.toThrow('non associé')
+    const created=await codex.createGhostsPlayer({displayName:'Hero',discordUserId:owner}) as {npcId:string}
+    expect(await persistence.getRecord('pnj',created.npcId)).toMatchObject({nom:'Hero'})
+    expect(await codex.listPlayers()).toEqual([])
+    expect(await codex.ghostsAdminDirectory()).toMatchObject({characters:[{npcId:created.npcId,displayName:'Hero',owners:[{discordUserId:owner}],progression:{level:1,totalXp:0}}]})
+    await expect(codex.createGhostsPlayer({displayName:'Hero',discordUserId:owner})).rejects.toThrow('existe déjà')
+    expect((await codex.myCharacters('TestOwner')).characters).toHaveLength(1)
+  })
+
   it('shows actorless PJ progression in the same private Wiki account without mixing tables', async () => {
     const { persistence, codex } = await open()
     const owner = '399621722158137346'

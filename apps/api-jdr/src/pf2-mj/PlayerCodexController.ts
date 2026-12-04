@@ -67,6 +67,8 @@ export class PlayerCodexController {
   @Get('profile-candidates') profileCandidates(@Query('q') q = ''): Promise<unknown> { return this.service.profileCandidates(q) }
   @Get('characters') characters(): Promise<unknown> { return this.service.listCharacters() }
   @Get('internal/characters') internalCharacters(@Headers('x-pf2-wiki-key') key = ''): Promise<unknown> { this.requireWikiInternalKey(key); return this.service.listAllCharacters() }
+  @Get('ghosts-admin/players') ghostsAdminPlayers() { return this.service.ghostsAdminDirectory() }
+  @Post('ghosts-admin/players') createGhostsPlayer(@Body() body: {displayName?:unknown;discordUserId?:unknown}) { return this.service.createGhostsPlayer(body) }
   @Get('players') players(): Promise<unknown> { return this.service.listPlayers() }
   @Get('contacts/:contactNpcId/players') contactPlayers(@Param('contactNpcId') contactNpcId: string): Promise<unknown> { return this.service.contactPlayers(contactNpcId) }
   @Post('contacts/:contactNpcId/players/:playerNpcId') async addContact(@Param('contactNpcId') contactNpcId: string, @Param('playerNpcId') playerNpcId: string): Promise<{ saved: true }> { await this.service.setPlayerContact(playerNpcId, contactNpcId, true); return { saved: true } }
