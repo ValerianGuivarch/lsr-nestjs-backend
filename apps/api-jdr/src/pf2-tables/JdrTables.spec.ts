@@ -7,6 +7,10 @@ describe('PF2 JDR tables', () => {
     expect(tableForCampaign('season-of-ghosts')).toBe('season-of-ghosts')
     expect(tableForCampaign('seven-dooms-for-sandpoint')).toBe('pathfinder-society')
   })
+  it('uses the independent Tian Xia imperial chronology starting in 7223',()=>{
+    expect(JDR_TABLES['season-of-ghosts'].calendar).toEqual({label:'Calendrier impérial du Tian Xia',startYear:7223})
+    expect(JDR_TABLES['pathfinder-society']).not.toHaveProperty('calendar')
+  })
   it('resolves both guilds independently', () => {
     expect(tableForDiscordGuild('111', env)).toBe('pathfinder-society')
     expect(tableForDiscordGuild('222', env)).toBe('season-of-ghosts')

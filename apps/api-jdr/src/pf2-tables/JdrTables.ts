@@ -13,6 +13,7 @@ export const JDR_TABLES = {
     name: 'La Saison des Fantômes',
     discordGuildEnv: 'DISCORD_SEASON_OF_GHOSTS_GUILD_ID',
     progression: 'standard-pf2',
+    calendar: { label: 'Calendrier impérial du Tian Xia', startYear: 7223 },
     foundryEnabled: false,
     questsEnabled: false,
     reputationsEnabled: false,

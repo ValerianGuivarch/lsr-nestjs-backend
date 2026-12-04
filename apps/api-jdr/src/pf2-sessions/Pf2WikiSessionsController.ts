@@ -1,4 +1,4 @@
-import { isJdrTableId, LEGACY_JDR_TABLE_ID, tableForCampaign, type JdrTableId } from '../pf2-tables/JdrTables'
+import { JDR_TABLES, isJdrTableId, LEGACY_JDR_TABLE_ID, tableForCampaign, type JdrTableId } from '../pf2-tables/JdrTables'
 import {
   Body,
   Controller,
@@ -53,6 +53,7 @@ type WikiScenarioOption = {
 type WikiLinkTarget = { title: string; label: string }
 
 type WikiSessionsPayload = {
+  calendar?: { label: string; startYear: number }
   sessions: WikiSession[]
   actors: FoundryActorCacheEntry[]
   scenarios: WikiScenarioOption[]
@@ -98,6 +99,7 @@ export class Pf2WikiSessionsController {
       const actors = (profiles as Array<{npcId:string;displayName:string}>).map(p=>({uuid:p.npcId,name:p.displayName}))
       const names = new Map(actors.map(p=>[p.uuid,p.name]))
       return {
+        calendar:JDR_TABLES[table].calendar,
         sessions: sessions.filter(s=>includeDrafts==='1'||includeDrafts==='true'||s.published).map(s=>({
           ...s, participantNames:s.participants.map(id=>names.get(id)??id),
           shortSummaryAuthorName:s.shortSummaryAuthor?names.get(s.shortSummaryAuthor)??s.shortSummaryAuthor:null,

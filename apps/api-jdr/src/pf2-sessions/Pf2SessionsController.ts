@@ -1,4 +1,4 @@
-import { isJdrTableId, LEGACY_JDR_TABLE_ID } from '../pf2-tables/JdrTables'
+import { JDR_TABLES, isJdrTableId, LEGACY_JDR_TABLE_ID } from '../pf2-tables/JdrTables'
 import {
   Body,
   Controller,
@@ -83,6 +83,9 @@ export class Pf2SessionsController {
       matrix,
     }
   }
+
+  @Get('ghosts/calendar')
+  ghostsCalendar() { return JDR_TABLES['season-of-ghosts'].calendar }
 
   @Get('ghosts/planning')
   async ghostsPlanning() { return this.persistence.ghostsPlanning() }

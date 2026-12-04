@@ -7,6 +7,7 @@ describe('Pf2SessionsController', () => {
   it('lists Ghosts sessions without historical bonus normalization',async()=>{
     const persistence={listSessions:jest.fn().mockResolvedValue([{...resume,jdrTableId:'season-of-ghosts'}]),updateSession:jest.fn()}
     const controller=new Pf2SessionsController(persistence as never,{} as never)
+    expect(controller.ghostsCalendar()).toEqual({label:'Calendrier impérial du Tian Xia',startYear:7223})
     await expect(controller.list('season-of-ghosts')).resolves.toHaveLength(1)
     expect(persistence.listSessions).toHaveBeenCalledTimes(1)
     expect(persistence.listSessions).toHaveBeenCalledWith('season-of-ghosts')

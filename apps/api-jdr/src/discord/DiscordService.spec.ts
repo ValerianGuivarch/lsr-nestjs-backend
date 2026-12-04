@@ -301,12 +301,13 @@ describe('Ghosts summary routing', () => {
   }
   it('publishes in configured Ghosts channel with actorless names and no mentions',async()=>{
     const {service,channel,client,commands}=setup('ghosts')
-    const result=await service.synchronizeResumeShortSummary(resume({jdrTableId:'season-of-ghosts',participants:['ghost-pj'],shortSummaryAuthor:'ghost-pj',discordMessageId:null}))
+    const result=await service.synchronizeResumeShortSummary(resume({jdrTableId:'season-of-ghosts',participants:['ghost-pj'],shortSummaryAuthor:'ghost-pj',discordMessageId:null,inGameStartDate:'7223-06-01',inGameEndDate:'7223-06-02'}))
     expect(result).toEqual({status:'created',messageId:'ghost-message'})
     expect(client.channels.fetch).toHaveBeenCalledWith('ghost-channel')
     expect(client.guilds.fetch).not.toHaveBeenCalled()
     expect(commands.actorNames).not.toHaveBeenCalled()
     expect(channel.send).toHaveBeenCalledWith(expect.objectContaining({content:expect.stringContaining('PJ : Fantôme'),allowedMentions:{parse:[]}}))
+    expect(channel.send).toHaveBeenCalledWith(expect.objectContaining({content:expect.stringContaining('Calendrier impérial du Tian Xia) : 7223-06-01 → 7223-06-02')}))
   })
   it('never falls back to the Society channel when configuration is absent or mismatched',async()=>{
     const {service,channel,client}=setup('society')

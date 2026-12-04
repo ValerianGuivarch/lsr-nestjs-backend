@@ -24,8 +24,8 @@ describe('Ghosts Discord planning and selection', () => {
     expect(i.channel.send).toHaveBeenCalledWith(expect.objectContaining({content:expect.stringContaining('2099-12-01')}))
   })
   it('requires an authorized selection from the same user, guild and channel; consumes it once',async()=>{
-    const i=command('debut-seance',{titre:'La première séance'})
-    const db={startGhostsSession:jest.fn().mockResolvedValue({sessionNumber:1})}
+    const i=command('debut-seance',{titre:'La première séance','date-jeu':'7223-06-01'})
+    const db={startGhostsSession:jest.fn().mockResolvedValue({sessionNumber:1,inGameStartDate:'7223-06-01'})}
     const codex={listPlayers:jest.fn().mockResolvedValue([{npcId:'pj-a',displayName:'A'},{npcId:'pj-b',displayName:'B'}])}
     await handleGhostsCommand(i as never,db as never,codex as never)
     const menu=i.editReply.mock.calls[0][0].components[0].toJSON().components[0]
@@ -39,8 +39,9 @@ describe('Ghosts Discord planning and selection', () => {
     expect(db.startGhostsSession).not.toHaveBeenCalled()
     await handleGhostsSelection(select as never,db as never)
     await handleGhostsSelection(select as never,db as never)
+    expect(select.editReply).toHaveBeenCalledWith(expect.objectContaining({content:expect.stringContaining('Calendrier impérial du Tian Xia) : 7223-06-01')}))
     expect(db.startGhostsSession).toHaveBeenCalledTimes(1)
-    expect(db.startGhostsSession).toHaveBeenCalledWith(expect.objectContaining({participants:['pj-a'],title:'La première séance'}),'table','ghosts')
+    expect(db.startGhostsSession).toHaveBeenCalledWith(expect.objectContaining({participants:['pj-a'],title:'La première séance',inGameStartDate:'7223-06-01'}),'table','ghosts')
   })
   it('registers planning and removes manual participant ids',()=>{
     const defs=ghostsCommandDefinitions()

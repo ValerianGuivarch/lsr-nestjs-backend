@@ -12,7 +12,7 @@
     var table = root.dataset.table || 'pathfinder-society';
     var ghosts = table === 'season-of-ghosts';
     var api = new mw.Api();
-    var state = { sessions: [], actors: [], scenarios: [], wikiLinks: { characters: [], factions: [] }, canContribute: false, canAdmin: false };
+    var state = { calendar: null, sessions: [], actors: [], scenarios: [], wikiLinks: { characters: [], factions: [] }, canContribute: false, canAdmin: false };
 
     function escapeHtml( value ) {
         var div = document.createElement( 'div' );
@@ -160,6 +160,17 @@
                 }
             } );
         } );
+    }
+
+    function gameDateLabel() {
+        return state.calendar ? 'En jeu (' + state.calendar.label + ')' : 'En jeu';
+    }
+
+    function gameDateInput( name, value ) {
+        if ( state.calendar ) {
+            return '<input name="' + name + '" type="text" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" placeholder="' + escapeHtml( state.calendar.startYear + '-MM-JJ' ) + '" value="' + escapeHtml( value || '' ) + '">';
+        }
+        return '<input name="' + name + '" type="date" value="' + escapeHtml( value || '' ) + '">';
     }
 
     function formatDate( value ) {
@@ -329,7 +340,7 @@
             '<h2 class="pf2-session-title">' + escapeHtml( session.title || ( 'Séance ' + session.sessionNumber ) ) + '</h2>' +
             '</div><div class="pf2-badges">' + status + completenessBadge + '</div></div>' +
             '<div class="pf2-session-meta">' + ( participants || '<span class="pf2-missing">Participants non renseignés</span>' ) + '</div>' +
-            '<div class="pf2-session-meta">En jeu : ' + displayValue( session.inGameStartDate ) +
+            '<div class="pf2-session-meta">' + escapeHtml( gameDateLabel() ) + ' : ' + displayValue( session.inGameStartDate ) +
                 ( session.inGameEndDate ? ' → ' + escapeHtml( session.inGameEndDate ) : ' → <span class="pf2-missing">Non renseigné</span>' ) + '</div>' +
             sessionContentHtml( session ) +
             '<dl class="pf2-session-facts">' +
@@ -357,8 +368,8 @@
               '<label>Numéro de séance<input name="sessionNumber" type="number" min="1" step="1" required value="' + escapeHtml( session.sessionNumber ) + '"></label>' +
               '<label>Date réelle<input name="date" type="date" value="' + escapeHtml( session.date || '' ) + '"></label>' +
               '<label class="pf2-span-2">Titre<input name="title" type="text" value="' + escapeHtml( session.title || '' ) + '"></label>' +
-              '<label>Date en jeu — début<input name="inGameStartDate" type="date" value="' + escapeHtml( session.inGameStartDate || '' ) + '"></label>' +
-              '<label>Date en jeu — fin<input name="inGameEndDate" type="date" value="' + escapeHtml( session.inGameEndDate || '' ) + '"></label>' +
+              '<label>' + escapeHtml( state.calendar ? gameDateLabel() : 'Date en jeu' ) + ' — début' + gameDateInput( 'inGameStartDate', session.inGameStartDate ) + '</label>' +
+              '<label>' + escapeHtml( state.calendar ? gameDateLabel() : 'Date en jeu' ) + ' — fin' + gameDateInput( 'inGameEndDate', session.inGameEndDate ) + '</label>' +
               '<label>XP séance<input name="sessionXp" type="number" min="0" step="1" value="' + escapeHtml( session.sessionXp ) + '"></label>' +
               '<label>Auteur résumé court<select name="shortSummaryAuthor">' + selectOptions( session.shortSummaryAuthor, true ) + '</select></label>' +
               '<label>Niveau du personnage au début de la séance — résumé court<input data-short-summary-level type="text" readonly value="' + escapeHtml( summaryRewardText( session.shortSummaryLevelAtStart, session.shortSummaryXp ) ) + '"></label>' +
@@ -535,7 +546,7 @@
 
     function render() {
         state.sessions.sort( function ( a, b ) { return Number( a.sessionNumber ) - Number( b.sessionNumber ); } );
-        root.innerHTML = state.sessions.map( sessionHtml ).join( '' ) || '<p>Aucune séance enregistrée.</p>';
+        root.innerHTML = ( state.calendar ? '<p class="pf2-session-meta">' + escapeHtml( state.calendar.label ) + ' — début de campagne : ' + escapeHtml( state.calendar.startYear ) + '.</p>' : '' ) + ( state.sessions.map( sessionHtml ).join( '' ) || '<p>Aucune séance enregistrée.</p>' );
         root.querySelectorAll( '.pf2-session' ).forEach( function ( article ) {
             var session = state.sessions.find( function ( item ) { return item.id === article.dataset.sessionId; } );
             if ( session ) { bindCard( article, session ); }
@@ -604,6 +615,7 @@
         root.classList.add( 'pf2-loading' );
         return api.get( { action: 'pf2sessions', table: table, format: 'json' } ).then( function ( data ) {
             var payload = data.pf2sessions || {};
+            state.calendar = ghosts ? payload.calendar || null : null;
             state.sessions = payload.sessions || [];
             state.actors = payload.actors || [];
             state.scenarios = payload.scenarios || [];

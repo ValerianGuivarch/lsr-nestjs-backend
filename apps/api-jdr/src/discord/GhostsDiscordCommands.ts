@@ -1,9 +1,11 @@
+import { JDR_TABLES } from '../pf2-tables/JdrTables'
 import { ActionRowBuilder, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, StringSelectMenuBuilder, StringSelectMenuInteraction } from 'discord.js'
 import type { Pf2PersistenceService } from '../pf2-storage/Pf2PersistenceService'
 import type { PlayerCodexService } from '../pf2-mj/PlayerCodexService'
 import { randomUUID } from 'node:crypto'
 
 const TABLE = 'season-of-ghosts' as const
+const calendar = JDR_TABLES[TABLE].calendar
 const START_PREFIX = 'pf2-ghosts:start:'
 type StartDraft = { guildId:string; channelId:string; userId:string; title:string; date:string; players:string[]; expires:number }
 const drafts = new Map<string, StartDraft>()
@@ -41,7 +43,7 @@ export async function handleGhostsSelection(interaction: StringSelectMenuInterac
   await interaction.deferUpdate()
   try {
     const session = await persistence.startGhostsSession({id,title:draft.title,participants,date:todayParis(),inGameStartDate:draft.date},draft.channelId,draft.guildId)
-    await interaction.editReply({content:'Séance n°' + session.sessionNumber + ' ouverte — ' + participants.length + ' PJ présents.',components:[],allowedMentions:{parse:[]}})
+    await interaction.editReply({content:'Séance n°' + session.sessionNumber + ' ouverte — ' + participants.length + ' PJ présents.' + (session.inGameStartDate ? '\nEn jeu ('+calendar.label+') : '+session.inGameStartDate : ''),components:[],allowedMentions:{parse:[]}})
   } catch(error) {
     await interaction.editReply({content:'Ouverture impossible : ' + (error instanceof Error ? error.message : String(error)),components:[],allowedMentions:{parse:[]}})
   }
@@ -53,11 +55,11 @@ export function ghostsCommandDefinitions() {
     new SlashCommandBuilder().setName('debut-seance').setDescription('Ouvre une séance de la Saison des Fantômes.')
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
       .addStringOption(o => o.setName('titre').setDescription('Titre de la séance').setRequired(true).setMaxLength(200))
-      .addStringOption(o => o.setName('date-jeu').setDescription('Date en jeu (AAAA-MM-JJ), facultative.')).toJSON(),
+      .addStringOption(o => o.setName('date-jeu').setDescription('Date en jeu, calendrier impérial (départ '+calendar.startYear+', AAAA-MM-JJ), facultative.')).toJSON(),
     new SlashCommandBuilder().setName('fin-seance').setDescription('Clôture la séance et attribue les XP PF2 à chaque PJ présent.')
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
       .addIntegerOption(o => o.setName('xp').setDescription('XP par personnage présent').setRequired(true).setMinValue(0).setMaxValue(100000))
-      .addStringOption(o => o.setName('date-jeu').setDescription('Date de fin en jeu (AAAA-MM-JJ), facultative.')).toJSON(),
+      .addStringOption(o => o.setName('date-jeu').setDescription('Date de fin en jeu, calendrier impérial (AAAA-MM-JJ), facultative.')).toJSON(),
     new SlashCommandBuilder().setName('proposer-date-seance').setDescription('Publie un sondage de disponibilités pour la table fermée.')
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
       .addStringOption(o => o.setName('dates').setDescription('2 à 10 dates AAAA-MM-JJ séparées par des virgules').setRequired(true).setMaxLength(150)).toJSON(),
@@ -127,7 +129,7 @@ export async function handleGhostsCommand(
     }
     const session = await persistence.finishGhostsSession(interaction.channelId, interaction.guildId,
       interaction.options.getInteger('xp', true), interaction.options.getString('date-jeu') ?? undefined)
-    await interaction.editReply({ content: 'Séance n°' + session.sessionNumber + ' clôturée : ' + session.sessionXp + ' XP par PJ présent.', allowedMentions:{parse:[]} })
+    await interaction.editReply({ content: 'Séance n°' + session.sessionNumber + ' clôturée : ' + session.sessionXp + ' XP par PJ présent.' + (session.inGameEndDate ? '\nEn jeu ('+calendar.label+') : '+session.inGameEndDate : ''), allowedMentions:{parse:[]} })
   } catch (error) {
     await interaction.editReply({ content: 'Opération impossible : ' + (error instanceof Error ? error.message : String(error)), allowedMentions:{parse:[]} })
   }

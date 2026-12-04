@@ -30,6 +30,7 @@ describe('Pf2WikiSessionsController', () => {
     const controller = new Pf2WikiSessionsController(db as never,{} as never,codex as never)
     const result = await controller.list('1','season-of-ghosts')
     expect(result.sessions).toEqual([expect.objectContaining({id:'ghost-1',participantNames:['Fantôme'],shortSummaryAuthorName:'Fantôme',shortSummaryLevelAtStart:null})])
+    expect(result.calendar).toEqual({label:'Calendrier impérial du Tian Xia',startYear:7223})
     expect(result.actors).toEqual([{uuid:'ghost-pj',name:'Fantôme'}])
     expect(result.scenarios).toEqual([])
     expect(db.listSessions).toHaveBeenCalledTimes(1)

@@ -1,4 +1,4 @@
-import { tableForDiscordGuild } from '../pf2-tables/JdrTables'
+import { JDR_TABLES, tableForDiscordGuild } from '../pf2-tables/JdrTables'
 import { BadGatewayException, forwardRef, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common'
 import {
   Client,
@@ -793,7 +793,10 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
       ].filter(Boolean).join('\n')
       return {content:[
         '**La Saison des Fantômes — Séance #' + resume.sessionNumber + (resume.title.trim() ? ' — ' + resume.title.trim() : '') + '**',
-        resume.date ? '*' + resume.date + '*' : '',
+        resume.date ? '*Date réelle : ' + resume.date + '*' : '',
+        resume.inGameStartDate || resume.inGameEndDate
+          ? 'En jeu (' + JDR_TABLES['season-of-ghosts'].calendar.label + ') : ' + (resume.inGameStartDate || '—') + ' → ' + (resume.inGameEndDate || '—')
+          : '',
         shortSummaryForDiscord(resume.shortSummary),
         facts,
         '-# ' + this.resumeSignature(resume.id),
