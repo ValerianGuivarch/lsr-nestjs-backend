@@ -253,6 +253,7 @@
 		var back = link( 'Special:MesPersonnages', '← Mes personnages' ); back.className = 'pf2-my-character-back'; header.appendChild( back );
 		if ( character.published && character.wikiPageTitle ) { header.appendChild( link( character.wikiPageTitle, 'Voir la fiche publique' ) ); }
 		root.appendChild( header );
+		appendCharacterProgression( root, character );
 		root.appendChild( heading( 'Description courte' ) );
 		appendShortDescriptionEditor( root, character, canEditDescription, 'Aucune description courte.' );
 		var tabs = document.createElement( 'div' ); tabs.className = 'pf2-player-tabs'; root.appendChild( tabs );
@@ -343,7 +344,7 @@
         }
 		if ( character.npcId === 'npc_pj_pepin' ) items.push( [ 'relations', 'Contacts' ] );
 		if ( character.npcId === 'npc_pj_eryn' ) items.push( [ 'horoscope', 'Horoscope' ] );
-		items.push( [ 'contacts', 'Relations' ] );
+		if ( character.jdrTableId !== 'season-of-ghosts' ) items.push( [ 'contacts', 'Relations' ] );
 		if ( isMjAdmin ) items.push( [ 'mj', 'MJ' ] );
 		items.forEach( function ( item ) { var button = document.createElement( 'button' ); button.dataset.tab = item[ 0 ]; button.textContent = item[ 1 ]; button.onclick = function () { showTab( item[ 0 ] ); }; tabs.appendChild( button ); } );
 		showTab( 'fiche' );
@@ -366,6 +367,19 @@
 		var wikiContent = document.createElement( 'div' ); wikiContent.className = 'pf2-player-wiki-content'; main.appendChild( wikiContent ); layout.appendChild( main ); root.appendChild( layout );
 		renderWikiPage( wikiContent, contact.wikiPageTitle );
 	}
+
+	function appendCharacterProgression( root, character ) {
+        if ( !character.jdrTableName ) return;
+        var info = document.createElement( 'p' ); info.className = 'pf2-player-progression';
+        info.textContent = character.jdrTableName;
+        var progression = character.progression;
+        if ( progression ) {
+            info.textContent += ' · Niveau ' + progression.level + ' · ' + progression.totalXp.toLocaleString( 'fr-FR' ) + ' ' + ( character.jdrTableId === 'pathfinder-society' ? 'XPC' : 'XP' ) + ' · ' + progression.xpIntoLevel.toLocaleString( 'fr-FR' ) + '/' + progression.xpForNextLevel.toLocaleString( 'fr-FR' ) + ' vers le niveau suivant';
+        } else {
+            info.textContent += ' · Progression indisponible';
+        }
+        root.appendChild( info );
+    }
 
 	function myCharactersPage( data, root, selectedId, selectedContactId ) {
 		if ( !data.registered ) { root.appendChild( heading( 'Mes personnages' ) ); var login = document.createElement( 'p' ); login.textContent = 'Vous devez être connecté pour voir vos personnages.'; root.appendChild( login ); return; }
@@ -394,6 +408,7 @@
 			var card = document.createElement( 'article' ); card.className = 'pf2-player-card pf2-my-character-card';
 			if ( character.wikiPortraitFilename ) { var image = document.createElement( 'img' ); image.src = imageForFilename( character.wikiPortraitFilename ); image.alt = ''; card.appendChild( image ); }
 			var title = document.createElement( 'strong' ); title.textContent = character.displayName; card.appendChild( title );
+			appendCharacterProgression( card, character );
 			var description = document.createElement( 'p' ); description.className = 'pf2-player-short-description'; description.textContent = character.shortDescription || ''; card.appendChild( description );
 			var open = document.createElement( 'a' ); open.textContent = 'Ouvrir'; open.href = myCharacterUrl( character.npcId ); open.className = 'pf2-my-character-open'; open.target = '_blank'; open.rel = 'noopener noreferrer'; card.appendChild( open );
 			list.appendChild( card );

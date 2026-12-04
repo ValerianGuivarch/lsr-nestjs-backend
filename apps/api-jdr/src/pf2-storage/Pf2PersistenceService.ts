@@ -1200,6 +1200,7 @@ export class Pf2PersistenceService implements OnModuleInit {
     if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
     const id = input.id === undefined ? randomUUID() : this.requiredSessionId(input.id)
     const session = this.sessionInput(input)
+    await this.assertSessionCharacters(tableId, session)
     const content = await this.sessionContentInput(input.content, [])
     await this.assertAvailableSessionNumber(session.sessionNumber, tableId)
     await this.dataSource.transaction(async (manager) => {
@@ -1215,6 +1216,7 @@ export class Pf2PersistenceService implements OnModuleInit {
     const current = await this.getSession(this.requiredSessionId(id), tableId)
     if (!current) return null
     const session = this.sessionInput(input, current)
+    await this.assertSessionCharacters(tableId, session)
     const content = await this.sessionContentInput(input.content, current.content ?? [])
     await this.assertAvailableSessionNumber(session.sessionNumber, tableId, current.id)
     await this.dataSource.transaction(async (manager) => {
@@ -2050,6 +2052,12 @@ export class Pf2PersistenceService implements OnModuleInit {
       await manager.query('DROP INDEX IF EXISTS idx_pf2_session_number')
       await manager.query('CREATE UNIQUE INDEX idx_pf2_session_table_number ON pf2_session (jdr_table_id, session_number)')
     })
+    await this.applyMigration('063-player-profile-jdr-table', async manager => {
+      await manager.query("ALTER TABLE pf2_player_character_profile ADD COLUMN jdr_table_id TEXT NOT NULL DEFAULT 'pathfinder-society' CHECK (jdr_table_id IN ('pathfinder-society', 'season-of-ghosts'))")
+      await manager.query('ALTER TABLE pf2_player_character_profile ADD COLUMN foundry_actor_uuid TEXT')
+      await manager.query('CREATE UNIQUE INDEX idx_pf2_profile_foundry_actor ON pf2_player_character_profile(foundry_actor_uuid) WHERE foundry_actor_uuid IS NOT NULL')
+      await manager.query('CREATE INDEX idx_pf2_profile_table_players ON pf2_player_character_profile(jdr_table_id, is_player)')
+    })
     await this.assertDatabaseIntegrity(this.dataSource, 'base SQLite après migrations')
   }
 
@@ -2416,6 +2424,15 @@ export class Pf2PersistenceService implements OnModuleInit {
     await manager.query('DELETE FROM pf2_session_content WHERE session_id = ?', [sessionId])
     for (const link of links) {
       await manager.query('INSERT INTO pf2_session_content (session_id, scenario_id, component_id, sort_order, created_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)', [sessionId, link.scenarioId, link.componentId ?? '', link.sortOrder])
+    }
+  }
+
+  private async assertSessionCharacters(tableId: JdrTableId, session: Pick<Pf2Session, 'participants' | 'shortSummaryAuthor' | 'longSummaryAuthor'>): Promise<void> {
+    if (tableId === LEGACY_JDR_TABLE_ID) return
+    const ids = [...new Set([...session.participants, session.shortSummaryAuthor, session.longSummaryAuthor].filter((id): id is string => !!id))]
+    for (const id of ids) {
+      const rows = await this.dataSource.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id=? AND jdr_table_id=? AND is_player=1', [id, tableId]) as unknown[]
+      if (!rows.length) throw new Error('Personnage joueur introuvable pour cette table.')
     }
   }
 

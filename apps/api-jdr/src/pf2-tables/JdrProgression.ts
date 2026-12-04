@@ -18,3 +18,18 @@ export function progressionForTable(tableId: JdrTableId, totalXp: number): JdrPr
   const threshold = thresholdForCareerLevel(level)
   return { totalXp, level, xpIntoLevel: totalXp - threshold, xpForNextLevel: thresholdForCareerLevel(level + 1) - threshold }
 }
+
+/** Same award inputs as the existing Foundry Toolkit. Never merge histories across tables. */
+export function recordedXpForCharacter(
+  tableId: JdrTableId,
+  characterId: string,
+  sessions: readonly import('../pf2-storage/Pf2PersistenceService').Pf2Session[],
+): number {
+  return sessions.reduce((total, session) => {
+    if ((session.jdrTableId ?? 'pathfinder-society') !== tableId) return total
+    return total
+      + (session.participants.includes(characterId) ? session.sessionXp : 0)
+      + (session.shortSummaryAuthor === characterId ? session.shortSummaryXp : 0)
+      + (session.longSummaryAuthor === characterId ? session.longSummaryXp : 0)
+  }, 0)
+}

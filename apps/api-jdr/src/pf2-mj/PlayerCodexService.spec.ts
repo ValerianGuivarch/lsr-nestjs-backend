@@ -20,6 +20,33 @@ describe('PlayerCodexService', () => {
     await persistence.saveRecord('pnj', { id: 'janira', nom: 'Janira Gavix', factions: ['Secret MJ'] })
     return { persistence, codex: new PlayerCodexService(source!, persistence) }
   }
+  it('shows actorless PJ progression in the same private Wiki account without mixing tables', async () => {
+    const { persistence, codex } = await open()
+    const owner = '399621722158137346'
+    await source!.query('INSERT INTO pf2_wiki_account_link(discord_user_id,wiki_username) VALUES (?,?)', [owner, 'BothTables'])
+    for (const id of ['society-hero', 'ghost-hero', 'other-ghost']) await persistence.saveRecord('pnj', { id, nom: id })
+    await codex.createCharacter({ npcId: 'society-hero', displayName: 'Society', wikiPageTitle: 'Personnage:Society', isPlayer: true, foundryActorUuid: 'Actor.Hero123' })
+    await codex.createCharacter({ npcId: 'ghost-hero', displayName: 'Ghost', wikiPageTitle: 'Personnage:Ghost', isPlayer: true, jdrTableId: 'season-of-ghosts', published: false })
+    await codex.createCharacter({ npcId: 'other-ghost', displayName: 'Other', wikiPageTitle: 'Personnage:Other', isPlayer: true, jdrTableId: 'season-of-ghosts', published: false })
+    await codex.assignPlayerOwner(owner, 'society-hero')
+    await codex.assignPlayerOwner(owner, 'ghost-hero')
+    await persistence.createSession({ sessionNumber: 1, participants: ['Actor.Hero123'], sessionXp: 350 })
+    await persistence.createSession({ sessionNumber: 1, participants: ['ghost-hero'], sessionXp: 900 }, 'season-of-ghosts')
+    await persistence.createSession({ sessionNumber: 2, participants: ['ghost-hero', 'ghost-hero'], sessionXp: 1450 }, 'season-of-ghosts')
+    await expect(persistence.createSession({ sessionNumber: 3, participants: ['society-hero'] }, 'season-of-ghosts')).rejects.toThrow('introuvable')
+    await expect(persistence.createSession({ sessionNumber: 3, participants: ['Actor.Hero123'] }, 'season-of-ghosts')).rejects.toThrow('introuvable')
+    await expect(codex.listPlayers()).resolves.toEqual([expect.objectContaining({ npcId: 'society-hero' })])
+    await expect(codex.listPlayers('season-of-ghosts')).resolves.toHaveLength(2)
+    const result = await codex.myCharacters('BothTables')
+    expect(result.characters).toHaveLength(2)
+    expect(result.characters).toEqual(expect.arrayContaining([
+      expect.objectContaining({ npcId: 'society-hero', jdrTableId: 'pathfinder-society', progression: { totalXp:350, level:2, xpIntoLevel:50, xpForNextLevel:600 } }),
+      expect.objectContaining({ npcId: 'ghost-hero', jdrTableId: 'season-of-ghosts', progression: { totalXp:2350, level:3, xpIntoLevel:350, xpForNextLevel:1000 } }),
+    ]))
+    expect(await codex.myCharacters('Unknown')).toEqual({wikiUsername:'Unknown',characters:[]})
+    expect(await codex.listPlayerAssignments()).toEqual([expect.objectContaining({npcId:'society-hero'})])
+  })
+
   it('stores guided character sections and enforces wiki/Discord permissions and level switching', async () => {
     const { persistence, codex } = await open()
     const ids = ['npc_pj_pepin', 'npc_pj_sashka', 'npc_pj_zab', 'npc_pj_vaga', 'npc_pj_neyla_ketta']
