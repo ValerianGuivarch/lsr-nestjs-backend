@@ -23,6 +23,8 @@ Ce document est un aiguillage : une **campagne réellement jouée** n'est pas la
 - [Les Sept Fléaux de Pointesable](Campagne-Sept-Fleaux-de-Pointesable.md) — campagne commencée ; ouverture adaptée aux niveaux 1–2, Catacombes du Feu Infernal en suspens après la mort de Zoduk et rôle du groupe rival à arbitrer.
 - [La Force des milliers](Campagne-La-Force-des-milliers.md) — préparation active : PJ alliés de la Société plutôt qu’élèves ; `Kindled Magic` a été audité selon les conventions actuelles (conducteurs et Foundry corrigés), mais portraits et équilibrage au groupe réel restent partiels et l’ouverture vers Nantambu dépend toujours du Labyrinthe.
 
+- [La Saison des Fantômes](Campagne-Saison-des-Fantomes.md) — campagne à jouer, traduction intégrale en cours et procédure de reprise documentée.
+
 Créer **une fiche `pf2/campagnes/Campagne-<Nom>.md` par campagne suivie en détail** au fur et à mesure de l'audit des discussions, et la référencer ici. Chaque fiche distinguera : concept, statut confirmé, séances/événements réellement joués, décisions validées, PNJ et lieux liés, pistes ouvertes, propositions non retenues et liens vers les sources.
 
 **Attention :** les données runtime du Journal MJ et des séances ne doivent pas être remplacées ni contredites silencieusement par des Markdown.
