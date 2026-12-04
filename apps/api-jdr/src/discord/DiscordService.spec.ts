@@ -281,3 +281,40 @@ describe('Discord table routing', () => {
     expect(button.reply).toHaveBeenCalled()
   })
 })
+
+
+describe('Ghosts summary routing', () => {
+  const keys=['DISCORD_BOT_TOKEN','DISCORD_CLIENT_ID','DISCORD_GUILD_ID','DISCORD_SEASON_OF_GHOSTS_GUILD_ID','DISCORD_SEASON_OF_GHOSTS_SUMMARIES_CHANNEL_ID'] as const
+  const old=keys.map(k=>process.env[k])
+  beforeEach(()=>{['token','client','society','ghosts','ghost-channel'].forEach((v,i)=>process.env[keys[i]]=v)})
+  afterEach(()=>keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i]}))
+  function setup(guildId:string) {
+    const thread={send:jest.fn()}
+    const created={id:'ghost-message',startThread:jest.fn().mockResolvedValue(thread)}
+    const channel={type:ChannelType.GuildText,guildId,messages:{fetch:jest.fn().mockResolvedValue(new Collection())},send:jest.fn().mockResolvedValue(created)}
+    const client={user:{id:'bot'},channels:{fetch:jest.fn().mockResolvedValue(channel)},guilds:{fetch:jest.fn()}}
+    const commands={actorNames:jest.fn()}
+    const db={tablePlayerNames:jest.fn().mockResolvedValue(new Map([['ghost-pj','Fantôme']]))}
+    const service=new DiscordService(commands as never,{} as never,db as never)
+    ;(service as unknown as {client:unknown}).client=client
+    return {service,channel,client,commands,db}
+  }
+  it('publishes in configured Ghosts channel with actorless names and no mentions',async()=>{
+    const {service,channel,client,commands}=setup('ghosts')
+    const result=await service.synchronizeResumeShortSummary(resume({jdrTableId:'season-of-ghosts',participants:['ghost-pj'],shortSummaryAuthor:'ghost-pj',discordMessageId:null}))
+    expect(result).toEqual({status:'created',messageId:'ghost-message'})
+    expect(client.channels.fetch).toHaveBeenCalledWith('ghost-channel')
+    expect(client.guilds.fetch).not.toHaveBeenCalled()
+    expect(commands.actorNames).not.toHaveBeenCalled()
+    expect(channel.send).toHaveBeenCalledWith(expect.objectContaining({content:expect.stringContaining('PJ : Fantôme'),allowedMentions:{parse:[]}}))
+  })
+  it('never falls back to the Society channel when configuration is absent or mismatched',async()=>{
+    const {service,channel,client}=setup('society')
+    const ghost=resume({jdrTableId:'season-of-ghosts'})
+    expect((await service.synchronizeResumeShortSummary(ghost)).status).toBe('failed')
+    delete process.env.DISCORD_SEASON_OF_GHOSTS_SUMMARIES_CHANNEL_ID
+    expect((await service.synchronizeResumeShortSummary(ghost)).status).toBe('failed')
+    expect(channel.send).not.toHaveBeenCalled()
+    expect(client.guilds.fetch).not.toHaveBeenCalled()
+  })
+})

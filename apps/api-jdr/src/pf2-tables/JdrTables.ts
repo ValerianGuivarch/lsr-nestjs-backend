@@ -40,3 +40,8 @@ export function tableForDiscordGuild(
   )
   return matches.length === 1 ? matches[0] : null
 }
+
+/** The catalogue remains common; table assignment concerns play, not ownership of resources. */
+export function tableForCampaign(campaignId: string): JdrTableId {
+  return campaignId === 'season-of-ghosts' ? 'season-of-ghosts' : LEGACY_JDR_TABLE_ID
+}

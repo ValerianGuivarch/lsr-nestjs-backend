@@ -60,6 +60,12 @@ Liste métier et capacités définies dans le code ; conserver les secrets en co
 - 11 tests ciblés réussis sur les deux contrôleurs de séances, dont lecture actorless sans calcul historique et édition/publication/suppression filtrées. JS vérifié par node --check ; PHP CLI absent sur l'hôte, lint PHP et rendu navigateur restent à vérifier.
 - Prochaines étapes : publication Discord vers la guilde Fantômes, affectation des campagnes, administration MJ et vérifications de bout en bout. Toujours aucun déploiement.
 
+## Publication Discord et affectation catalogue — étapes 6 et 7 partielles (non déployées)
+- Les résumés Fantômes utilisent DISCORD_SEASON_OF_GHOSTS_GUILD_ID et DISCORD_SEASON_OF_GHOSTS_SUMMARIES_CHANNEL_ID. Le salon doit être un salon texte de la guilde explicitement configurée ; aucun repli sur le salon des Éclaireurs. Le rendu utilise les noms des profils SQLite de la table, sans Actor ni mention. Le mécanisme historique de recherche par signature et de création du fil de commentaires est réutilisé. L'identifiant du message est sauvegardé par table.
+- Le Wiki Fantômes synchronise les résumés publiés et les modifications de résumés déjà publiés. Le compteur d'aperçu utilise le rendu réel. Une panne Discord ne retire pas la publication Wiki ; un avertissement est affiché en cas d'échec. Pas de suppression du message lors de la remise en brouillon, conformément au comportement historique. Aucun appel Discord réel effectué.
+- Règle de rattachement catalogue : identifiant exact season-of-ghosts affecté à la table Fantômes, autres campagnes/entrées racines aux Éclaireurs. Le catalogue et les PDF restent communs. Les choix de scénarios de l'API Wiki sont filtrés selon cette règle, avec les volumes héritant de la campagne racine. Le rattachement dans les éditeurs MJ, la validation des liens séance/scénario et les préparations restent à réaliser.
+- Validation finale : 70 tests réussis sur 4 suites (DiscordService, Pf2WikiSessionsController, Pf2PersistenceService, JdrTables). Un premier lancement chevauchant une modification de code a échoué à la compilation ; le lancement final complet est passé. Syntaxe JS vérifiée. Pas de déploiement.
+
 ## Travaux ouverts (ordre proposé)
 - [ ] Audit exhaustif des appels Discord, Foundry, SQLite, wiki, routes admin, tâches différées et tests ; préciser les frontières des données communes.
 - [ ] Définir configuration et identifiants stables, capacités et résolution stricte de table ; valider le calendrier et implémenter les deux barèmes XP validés.

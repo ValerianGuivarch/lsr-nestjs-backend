@@ -437,7 +437,6 @@
         var previewTimer = null;
         var previewSerial = 0;
         function refreshDiscordLength() {
-            if ( ghosts ) { discordCount.textContent = 'non raccordé'; return; }
             window.clearTimeout( previewTimer );
             previewTimer = window.setTimeout( function () {
                 var serial = ++previewSerial;
@@ -574,8 +573,13 @@
             format: 'json',
             id: id,
             published: published ? '1' : '0'
-        } ).then( function () {
-            mw.notify( published ? 'Séance publiée.' : 'Séance remise en brouillon.', { type: 'success' } );
+        } ).then( function ( response ) {
+            var discord = ( response.pf2 || {} ).discord || {};
+            if ( ghosts && published && discord.status === 'failed' ) {
+                mw.notify( 'Séance publiée dans le Wiki, mais Discord non synchronisé : ' + ( discord.reason || '' ), { type: 'warn' } );
+            } else {
+                mw.notify( published ? 'Séance publiée.' : 'Séance remise en brouillon.', { type: 'success' } );
+            }
             return load();
         } ).catch( function ( error ) {
             mw.notify( 'Impossible de modifier la publication : ' + error, { type: 'error' } );

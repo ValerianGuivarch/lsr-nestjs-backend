@@ -1,8 +1,12 @@
-import { JDR_TABLES, isJdrTableId, tableForDiscordGuild } from './JdrTables'
+import { JDR_TABLES, isJdrTableId, tableForDiscordGuild, tableForCampaign } from './JdrTables'
 import { progressionForTable } from './JdrProgression'
 
 describe('PF2 JDR tables', () => {
   const env = { DISCORD_GUILD_ID: '111', DISCORD_SEASON_OF_GHOSTS_GUILD_ID: '222' }
+  it('assigns the campaign explicitly without changing the common catalogue',()=>{
+    expect(tableForCampaign('season-of-ghosts')).toBe('season-of-ghosts')
+    expect(tableForCampaign('seven-dooms-for-sandpoint')).toBe('pathfinder-society')
+  })
   it('resolves both guilds independently', () => {
     expect(tableForDiscordGuild('111', env)).toBe('pathfinder-society')
     expect(tableForDiscordGuild('222', env)).toBe('season-of-ghosts')

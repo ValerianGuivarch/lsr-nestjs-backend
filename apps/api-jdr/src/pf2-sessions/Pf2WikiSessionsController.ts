@@ -1,4 +1,4 @@
-import { isJdrTableId, LEGACY_JDR_TABLE_ID } from '../pf2-tables/JdrTables'
+import { isJdrTableId, LEGACY_JDR_TABLE_ID, tableForCampaign, type JdrTableId } from '../pf2-tables/JdrTables'
 import {
   Body,
   Controller,
@@ -94,7 +94,7 @@ export class Pf2WikiSessionsController {
   ): Promise<WikiSessionsPayload> {
     this.assertTable(table)
     if (table === 'season-of-ghosts') {
-      const [sessions, profiles] = await Promise.all([this.persistence.listSessions(table), this.playerCodex.listPlayers(table)])
+      const [sessions, profiles, catalogue, curation] = await Promise.all([this.persistence.listSessions(table), this.playerCodex.listPlayers(table), this.persistence.readCatalogueSnapshot(), this.persistence.readCuration()])
       const actors = (profiles as Array<{npcId:string;displayName:string}>).map(p=>({uuid:p.npcId,name:p.displayName}))
       const names = new Map(actors.map(p=>[p.uuid,p.name]))
       return {
@@ -104,7 +104,7 @@ export class Pf2WikiSessionsController {
           longSummaryAuthorName:s.longSummaryAuthor?names.get(s.longSummaryAuthor)??s.longSummaryAuthor:null,
           shortSummaryLevelAtStart:null,longSummaryLevelAtStart:null,
         })),
-        actors, scenarios:[], wikiLinks:{characters:[],factions:[]},
+        actors, scenarios:this.scenarioOptions(catalogue,curation,table), wikiLinks:{characters:[],factions:[]},
       }
     }
     await this.normalizeSummaryBonuses()
@@ -191,7 +191,7 @@ export class Pf2WikiSessionsController {
       delete input.content
       const resume = await this.persistence.updateSession(id,input,table).catch(error=>{throw new HttpException(error instanceof Error?error.message:'Séance invalide.',HttpStatus.BAD_REQUEST)})
       if (!resume) throw new NotFoundException('Séance introuvable.')
-      return {resume,discord:{status:'skipped',reason:'Publication Discord Fantômes non raccordée.'}}
+      return {resume,discord:resume.published ? await this.synchronizeGhostsDiscord(resume) : {status:'skipped',reason:'Brouillon non publié.'}}
     }
     const current = await this.persistence.getSession(id)
     if (!current) throw new NotFoundException('Séance introuvable.')
@@ -240,7 +240,7 @@ export class Pf2WikiSessionsController {
       const current = await this.persistence.getSession(id,table)
       if (!current) throw new NotFoundException('Séance introuvable.')
       const candidate = this.persistence.previewSessionUpdate(current,this.editableInput(body??{}))
-      const length = candidate.shortSummary.length
+      const length = candidate.shortSummary.trim() ? await this.discord.resumeMessageLength(candidate) : 0
       return {length,limit:2000,remaining:2000-length,fits:length<=2000}
     }
     const current = await this.persistence.getSession(id)
@@ -292,7 +292,7 @@ export class Pf2WikiSessionsController {
     if (table === 'season-of-ghosts') {
       const resume = await this.persistence.updateSession(id,{published},table)
       if (!resume) throw new NotFoundException('Séance introuvable.')
-      return {resume,discord:{status:'skipped',reason:'Publication Wiki uniquement.'}}
+      return {resume,discord:published ? await this.synchronizeGhostsDiscord(resume) : {status:'skipped',reason:'Séance remise en brouillon.'}}
     }
     return this.discord.setResumePublication(id, published)
   }
@@ -310,6 +310,19 @@ export class Pf2WikiSessionsController {
     await this.persistence.deleteSession(id)
     await this.normalizeSummaryBonuses()
     return { success: true, id }
+  }
+
+  private async synchronizeGhostsDiscord(resume: Pf2Session): Promise<DiscordResumeSync> {
+    try {
+      const result = await this.discord.synchronizeResumeShortSummary(resume)
+      if (result.messageId && (result.status === 'created' || result.status === 'updated')) {
+        await this.persistence.saveSessionDiscordMessageId(resume.id,result.messageId,'season-of-ghosts')
+        resume.discordMessageId = result.messageId
+      }
+      return result
+    } catch (error) {
+      return {status:'failed',reason:error instanceof Error ? error.message : 'Erreur Discord.'}
+    }
   }
 
   private assertTable(table: string): void {
@@ -383,6 +396,7 @@ export class Pf2WikiSessionsController {
   private scenarioOptions(
     catalogue: Record<string, unknown>,
     curation: Record<string, unknown>,
+    table: JdrTableId = LEGACY_JDR_TABLE_ID,
   ): WikiScenarioOption[] {
     const object = (value: unknown): Record<string, unknown> =>
       value && typeof value === 'object' && !Array.isArray(value)
@@ -517,6 +531,7 @@ export class Pf2WikiSessionsController {
       const item = raw as Record<string, unknown>
       const id = typeof item.id === 'string' ? item.id.trim() : ''
       if (!id) continue
+      if (tableForCampaign(id) !== table) continue
       const kind = typeof item.kind === 'string' ? item.kind : ''
       const story = object(item.story)
       const editorialExcluded = story.usage === 'ÉCARTÉ'

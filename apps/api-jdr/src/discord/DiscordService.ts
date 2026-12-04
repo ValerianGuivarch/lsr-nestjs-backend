@@ -494,7 +494,9 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      const channel = await this.summaryChannel(config)
+      const channel = resume.jdrTableId === 'season-of-ghosts'
+        ? await this.ghostsSummaryChannel()
+        : await this.summaryChannel(config)
 
       const existing = await this.findResumeMessage(
         channel,
@@ -640,6 +642,19 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async ghostsSummaryChannel(): Promise<TextChannel> {
+    const guildId = process.env.DISCORD_SEASON_OF_GHOSTS_GUILD_ID?.trim()
+    const channelId = process.env.DISCORD_SEASON_OF_GHOSTS_SUMMARIES_CHANNEL_ID?.trim()
+    if (!guildId || tableForDiscordGuild(guildId) !== 'season-of-ghosts' || !channelId) {
+      throw new Error('Salon de résumés Fantômes non configuré.')
+    }
+    const channel = await this.requireClient().channels.fetch(channelId)
+    if (!channel || channel.type !== ChannelType.GuildText || channel.guildId !== guildId) {
+      throw new Error('Le salon de résumés ne correspond pas au serveur des Fantômes.')
+    }
+    return channel
+  }
+
   private async summaryChannel(
     config: DiscordConfig,
   ): Promise<TextChannel> {
@@ -767,6 +782,23 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
   private async resumeMessagePayload(
     resume: Pf2Session,
   ): Promise<MessageCreateOptions> {
+    if (resume.jdrTableId === 'season-of-ghosts') {
+      const names = await this.persistence.tablePlayerNames('season-of-ghosts')
+      const label = (id:string) => names.get(id) ?? id
+      const facts = [
+        'PJ : ' + resume.participants.map(label).join(', '),
+        resume.sessionXp + ' XP par PJ présent',
+        resume.shortSummaryAuthor ? 'Auteur du résumé : ' + label(resume.shortSummaryAuthor) : '',
+        resume.longSummaryAuthor ? 'Version longue : ' + label(resume.longSummaryAuthor) : '',
+      ].filter(Boolean).join('\n')
+      return {content:[
+        '**La Saison des Fantômes — Séance #' + resume.sessionNumber + (resume.title.trim() ? ' — ' + resume.title.trim() : '') + '**',
+        resume.date ? '*' + resume.date + '*' : '',
+        shortSummaryForDiscord(resume.shortSummary),
+        facts,
+        '-# ' + this.resumeSignature(resume.id),
+      ].filter(Boolean).join('\n\n'),allowedMentions:{parse:[]}}
+    }
     const title = resume.title.trim()
 
     /**

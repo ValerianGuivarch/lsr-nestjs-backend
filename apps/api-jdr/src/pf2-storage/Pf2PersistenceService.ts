@@ -2474,8 +2474,14 @@ export class Pf2PersistenceService implements OnModuleInit {
     if (rows.length) throw new Error(`Le numéro de résumé ${sessionNumber} existe déjà.`)
   }
 
-  async saveSessionDiscordMessageId(id: string, messageId: string): Promise<void> {
-    await this.dataSource.query('UPDATE pf2_session SET discord_message_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [messageId, this.requiredSessionId(id)])
+  async tablePlayerNames(tableId: JdrTableId): Promise<Map<string,string>> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
+    const rows = await this.dataSource.query('SELECT npc_id,display_name FROM pf2_player_character_profile WHERE jdr_table_id=? AND is_player=1',[tableId]) as Array<{npc_id:string;display_name:string}>
+    return new Map(rows.map(row=>[row.npc_id,row.display_name]))
+  }
+
+  async saveSessionDiscordMessageId(id: string, messageId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<void> {
+    await this.dataSource.query('UPDATE pf2_session SET discord_message_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND jdr_table_id = ?', [messageId, this.requiredSessionId(id), tableId])
   }
 
   private async readJson(filename: string): Promise<unknown> {
