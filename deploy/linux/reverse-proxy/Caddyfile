@@ -25,3 +25,7 @@ pf2.l7r.fr {
 livekit.l7r.fr {
 	reverse_proxy 127.0.0.1:7880
 }
+
+kanban.l7r.fr {
+    reverse_proxy 127.0.0.1:4206
+}

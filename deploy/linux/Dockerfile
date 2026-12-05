@@ -86,3 +86,17 @@ COPY --from=golarion-map-build /app/dist/apps/web-golarion-map ./dist/apps/web-g
 COPY --from=source /app/apps/web-golarion-map/server.mjs ./apps/web-golarion-map/server.mjs
 EXPOSE 4204
 CMD ["node", "apps/web-golarion-map/server.mjs"]
+
+FROM source AS api-kanban-build
+RUN npx nx build api-kanban
+FROM source AS web-kanban-build
+RUN npx nx build web-kanban
+FROM api-base AS api-kanban
+COPY --from=api-kanban-build /app/dist/apps/api-kanban ./dist/apps/api-kanban
+ENV KANBAN_API_PORT=3336 KANBAN_DB_PATH=/app/data/kanban.sqlite
+EXPOSE 3336
+CMD ["node", "dist/apps/api-kanban/main.js"]
+FROM nginx:1.27-alpine AS web-kanban
+COPY deploy/linux/nginx-kanban.conf /etc/nginx/conf.d/default.conf
+COPY --from=web-kanban-build /app/dist/apps/web-kanban /usr/share/nginx/html
+EXPOSE 80
