@@ -1,3 +1,4 @@
+import { JDR_TABLES, tableForDiscordGuild } from '../pf2-tables/JdrTables'
 import { BadGatewayException, forwardRef, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common'
 import {
   Client,
@@ -61,6 +62,29 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
 
   requestClient(): Client | null { return this.client }
 
+  async routeInteraction(interaction: Interaction): Promise<void> {
+    const table = tableForDiscordGuild(interaction.guildId)
+    if (table === 'pathfinder-society') {
+      if (interaction.isAutocomplete()) await this.commands.handleAutocomplete(interaction)
+      else if (interaction.isChatInputCommand()) await this.commands.handle(interaction)
+      else if (interaction.isStringSelectMenu()) await this.commands.handleComponent(interaction)
+      else if (interaction.isUserSelectMenu()) await this.commands.handleUserSelect(interaction)
+      else if (interaction.isModalSubmit()) await this.commands.handleModal(interaction)
+      else if (interaction.isButton()) await this.commands.handleButton(interaction)
+      return
+    }
+    if (table === 'season-of-ghosts' && interaction.isChatInputCommand()) {
+      await this.commands.handleGhosts(interaction)
+      return
+    }
+    if (table === 'season-of-ghosts' && interaction.isStringSelectMenu() && interaction.customId.startsWith('pf2-ghosts:start:')) {
+      await this.commands.handleGhostsComponent(interaction)
+      return
+    }
+    if (interaction.isAutocomplete()) await interaction.respond([])
+    else if (interaction.isRepliable()) await interaction.reply({ content: 'Interaction indisponible pour cette table.', ephemeral:true })
+  }
+
   async onModuleInit(): Promise<void> {
     const config = this.config()
     if (!config) return
@@ -77,43 +101,12 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
       })
 
       client.on(Events.InteractionCreate, (interaction: Interaction) => {
-        if (!interaction.isAutocomplete()) return
-        void this.commands.handleAutocomplete(interaction).catch((error: unknown) => this.logger.error('Discord autocomplete failed', error instanceof Error ? error.stack : undefined))
-      })
-
-      client.on(Events.InteractionCreate, (interaction: Interaction) => {
-        if (!interaction.isChatInputCommand()) return
-        void this.commands
-          .handle(interaction)
-          .catch((error: unknown) =>
-            this.logger.error(
-              'Discord interaction failed',
-              error instanceof Error ? error.stack : undefined,
-            ),
-          )
-      })
-
-      client.on(Events.InteractionCreate, (interaction: Interaction) => {
-        if (!interaction.isStringSelectMenu()) return
-        void this.commands.handleComponent(interaction).catch((error: unknown) => this.logger.error('Discord component failed', error instanceof Error ? error.stack : undefined))
-      })
-
-      client.on(Events.InteractionCreate, (interaction: Interaction) => {
-        if (!interaction.isUserSelectMenu()) return
-        void this.commands.handleUserSelect(interaction).catch((error: unknown) => this.logger.error('Discord user select failed', error instanceof Error ? error.stack : undefined))
-      })
-
-      client.on(Events.InteractionCreate, (interaction: Interaction) => {
-        if (!interaction.isModalSubmit()) return
-        void this.commands.handleModal(interaction).catch((error: unknown) => this.logger.error('Discord modal failed', error instanceof Error ? error.stack : undefined))
-      })
-
-      client.on(Events.InteractionCreate, (interaction: Interaction) => {
-        if (!interaction.isButton()) return
-        void this.commands.handleButton(interaction).catch((error: unknown) => this.logger.error('Discord button failed', error instanceof Error ? error.stack : undefined))
+        void this.routeInteraction(interaction).catch((error: unknown) =>
+          this.logger.error('Discord interaction failed', error instanceof Error ? error.stack : undefined))
       })
 
       client.on(Events.MessageReactionAdd, (reaction, user) => {
+        if (tableForDiscordGuild(reaction.message.guildId) !== 'pathfinder-society') return
         void this.commands.handleSessionConfirmationReaction(reaction).catch(error =>
           this.logger.warn('Session confirmation sync failed: ' + (error instanceof Error ? error.message : String(error))))
         void this.commands.handleQuestRecapReaction(reaction, user).catch(error =>
@@ -124,15 +117,16 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
         }
       })
       client.on(Events.MessageReactionRemove, (reaction, user) => {
+        if (tableForDiscordGuild(reaction.message.guildId) !== 'pathfinder-society') return
         void this.commands.handleSessionConfirmationReaction(reaction).catch(error =>
           this.logger.warn('Session confirmation sync failed: ' + (error instanceof Error ? error.message : String(error))))
         void this.commands.handleQuestRecapReaction(reaction, user, false).catch(error =>
           this.logger.warn('Quest recap reaction removal failed: ' + String(error)))
       })
 
-      client.on(Events.ThreadCreate, thread => this.commands.handleQuestThreadChange(client, thread))
-      client.on(Events.ThreadUpdate, (_before, after) => this.commands.handleQuestThreadChange(client, after))
-      client.on(Events.ThreadDelete, thread => this.commands.handleQuestThreadChange(client, thread))
+      client.on(Events.ThreadCreate, thread => { if (tableForDiscordGuild(thread.guildId) === 'pathfinder-society') this.commands.handleQuestThreadChange(client, thread) })
+      client.on(Events.ThreadUpdate, (_before, after) => { if (tableForDiscordGuild(after.guildId) === 'pathfinder-society') this.commands.handleQuestThreadChange(client, after) })
+      client.on(Events.ThreadDelete, thread => { if (tableForDiscordGuild(thread.guildId) === 'pathfinder-society') this.commands.handleQuestThreadChange(client, thread) })
 
       client.once(Events.ClientReady, (readyClient) =>
         this.logger.log(`Discord connected as ${readyClient.user.tag}`),
@@ -151,6 +145,18 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
             body: this.commands.definitions(),
           },
         )
+
+      const ghostsGuild = process.env.DISCORD_SEASON_OF_GHOSTS_GUILD_ID?.trim()
+      if (ghostsGuild && tableForDiscordGuild(ghostsGuild) === 'season-of-ghosts') {
+        try {
+          await new REST({version:'10'}).setToken(config.token).put(
+            Routes.applicationGuildCommands(config.clientId, ghostsGuild),
+            {body:this.commands.ghostsDefinitions()},
+          )
+        } catch (error) {
+          this.logger.warn('Ghosts command registration failed; legacy guild remains available.')
+        }
+      }
 
       this.client = client
       if (this.questPilot) {
@@ -488,7 +494,9 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      const channel = await this.summaryChannel(config)
+      const channel = resume.jdrTableId === 'season-of-ghosts'
+        ? await this.ghostsSummaryChannel()
+        : await this.summaryChannel(config)
 
       const existing = await this.findResumeMessage(
         channel,
@@ -634,6 +642,19 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async ghostsSummaryChannel(): Promise<TextChannel> {
+    const guildId = process.env.DISCORD_SEASON_OF_GHOSTS_GUILD_ID?.trim()
+    const channelId = process.env.DISCORD_SEASON_OF_GHOSTS_SUMMARIES_CHANNEL_ID?.trim()
+    if (!guildId || tableForDiscordGuild(guildId) !== 'season-of-ghosts' || !channelId) {
+      throw new Error('Salon de résumés Fantômes non configuré.')
+    }
+    const channel = await this.requireClient().channels.fetch(channelId)
+    if (!channel || channel.type !== ChannelType.GuildText || channel.guildId !== guildId) {
+      throw new Error('Le salon de résumés ne correspond pas au serveur des Fantômes.')
+    }
+    return channel
+  }
+
   private async summaryChannel(
     config: DiscordConfig,
   ): Promise<TextChannel> {
@@ -761,6 +782,26 @@ export class DiscordService implements OnModuleInit, OnModuleDestroy {
   private async resumeMessagePayload(
     resume: Pf2Session,
   ): Promise<MessageCreateOptions> {
+    if (resume.jdrTableId === 'season-of-ghosts') {
+      const names = await this.persistence.tablePlayerNames('season-of-ghosts')
+      const label = (id:string) => names.get(id) ?? id
+      const facts = [
+        'PJ : ' + resume.participants.map(label).join(', '),
+        resume.sessionXp + ' XP par PJ présent',
+        resume.shortSummaryAuthor ? 'Auteur du résumé : ' + label(resume.shortSummaryAuthor) : '',
+        resume.longSummaryAuthor ? 'Version longue : ' + label(resume.longSummaryAuthor) : '',
+      ].filter(Boolean).join('\n')
+      return {content:[
+        '**La Saison des Fantômes — Séance #' + resume.sessionNumber + (resume.title.trim() ? ' — ' + resume.title.trim() : '') + '**',
+        resume.date ? '*Date réelle : ' + resume.date + '*' : '',
+        resume.inGameStartDate || resume.inGameEndDate
+          ? 'En jeu (' + JDR_TABLES['season-of-ghosts'].calendar.label + ') : ' + (resume.inGameStartDate || '—') + ' → ' + (resume.inGameEndDate || '—')
+          : '',
+        shortSummaryForDiscord(resume.shortSummary),
+        facts,
+        '-# ' + this.resumeSignature(resume.id),
+      ].filter(Boolean).join('\n\n'),allowedMentions:{parse:[]}}
+    }
     const title = resume.title.trim()
 
     /**

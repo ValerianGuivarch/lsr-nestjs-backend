@@ -1,3 +1,4 @@
+import { ghostsCommandDefinitions, handleGhostsCommand, handleGhostsSelection } from './GhostsDiscordCommands'
 import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common'
 import { randomBytes, randomInt } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -131,6 +132,43 @@ export class DiscordCommandsService {
   private readonly publishingQuestChoices = new Set<string>()
   private readonly choiceForumChannelId = process.env['PF2_DISCORD_QUEST_FORUM_CHANNEL_ID']?.trim() || '1536259632455094412'
   constructor(private readonly persistence: Pf2PersistenceService, private readonly foundry: FoundryRelayService, private readonly playerCodex?: PlayerCodexService, private readonly mediaWiki?: MediaWikiClientService, @Inject(forwardRef(() => DiscordService)) private readonly discord?: DiscordService, private readonly journals?: Pf2JournalsService, private readonly requests?: Pf2RequestService, private readonly questPilot?: DiscordQuestPilotService, private readonly reputations?: Pf2ReputationService) {}
+
+  ghostsDefinitions(): RESTPostAPIApplicationGuildCommandsJSONBody[] {
+    return [...ghostsCommandDefinitions(), ...this.definitions().filter(command => command.name === 'wiki')]
+  }
+
+  async handleGhosts(interaction: ChatInputCommandInteraction): Promise<void> {
+    if (interaction.commandName === 'wiki') {
+      await this.wikiCommand(interaction)
+      return
+    }
+    if (interaction.commandName === 'wiki-admin') {
+      // Wiki accounts are shared. Guild-local admin rights alone cannot create a global login identity.
+      const trusted=(process.env.DISCORD_ADMIN_USER_IDS ?? '').split(',').map(id=>id.trim()).filter(Boolean)
+      if (!trusted.includes(interaction.user.id) || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+        await interaction.reply({content:'Association de compte Wiki réservée aux administrateurs globaux configurés.',ephemeral:true})
+        return
+      }
+      await interaction.deferReply({ephemeral:true})
+      try {
+        if(interaction.options.getSubcommand(true)!=='associer' || !this.mediaWiki) throw new Error('Commande indisponible.')
+        const user=interaction.options.getUser('utilisateur',true)
+        if(user.bot || !await interaction.guild?.members.fetch(user.id).catch(()=>null)) throw new Error('Membre du serveur introuvable.')
+        const username=await this.mediaWiki.resolveUser(interaction.options.getString('compte',true).trim())
+        if(!username) throw new Error('Le compte Wiki doit exister.')
+        await this.persistence.addWikiAccountLink(user.id,username)
+        await interaction.editReply({content:'Compte Wiki associé. Le joueur peut utiliser /wiki.',allowedMentions:{parse:[]}})
+      } catch(error) {
+        await interaction.editReply({content:'Association impossible : '+(error instanceof Error?error.message:String(error)),allowedMentions:{parse:[]}})
+      }
+      return
+    }
+    await handleGhostsCommand(interaction, this.persistence, this.playerCodex)
+  }
+
+  async handleGhostsComponent(interaction: StringSelectMenuInteraction): Promise<void> {
+    await handleGhostsSelection(interaction, this.persistence)
+  }
 
   definitions(): RESTPostAPIApplicationGuildCommandsJSONBody[] {
     return [

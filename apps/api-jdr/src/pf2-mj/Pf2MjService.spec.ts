@@ -379,7 +379,9 @@ describe('Pf2MjService', () => {
     it('stores a portrait locally without requiring Foundry when no Actor is linked', async () => {
       const { service, foundry } = serviceFor()
       jest.spyOn(service, 'savePnjPortrait').mockResolvedValue('assets/l7r/portraits/pnj/janira-gavix.webp')
+      const verifyLocal = jest.spyOn(service as any, 'assertFoundryPortraitExists').mockResolvedValue(undefined)
       await expect(service.saveAndSyncPnjPortrait(Buffer.from('image'), 'image/webp', 'janira-gavix')).resolves.toMatchObject({ portrait: 'assets/l7r/portraits/pnj/janira-gavix.webp', local: 'success', foundry: 'not-linked' })
+      expect(verifyLocal).toHaveBeenCalledWith('assets/l7r/portraits/pnj/janira-gavix.webp')
       expect(foundry.uploadPortrait).not.toHaveBeenCalled()
     })
 

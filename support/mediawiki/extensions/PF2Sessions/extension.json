@@ -16,11 +16,13 @@
     "ApiPF2SessionDelete": "includes/ApiPF2SessionDelete.php",
     "SpecialPF2DiscordLogin": "includes/SpecialPF2DiscordLogin.php",
     "ApiPF2SessionXp": "includes/ApiPF2SessionXp.php",
-    "SpecialPF2SessionXp": "includes/SpecialPF2SessionXp.php"
+    "SpecialPF2SessionXp": "includes/SpecialPF2SessionXp.php",
+    "SpecialPF2GhostsSessions": "includes/SpecialPF2GhostsSessions.php"
   },
   "SpecialPages": {
     "PF2DiscordLogin": "SpecialPF2DiscordLogin",
-    "PF2SessionXp": "SpecialPF2SessionXp"
+    "PF2SessionXp": "SpecialPF2SessionXp",
+    "PF2GhostsSessions": "SpecialPF2GhostsSessions"
   },
   "APIModules": {
     "pf2sessions": "ApiPF2Sessions",

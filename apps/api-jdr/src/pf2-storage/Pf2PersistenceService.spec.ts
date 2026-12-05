@@ -50,6 +50,17 @@ describe('Pf2PersistenceService', () => {
     return (await readdir(join(root, 'storage', 'backups', 'database'))).filter((filename) => filename.endsWith('.sqlite')).sort()
   }
 
+  it('adds a shared Wiki identity without replacing or stealing existing accounts',async()=>{
+    const service=await open()
+    const first='123456789012345678',second='222222222222222222'
+    await service.saveWikiAccountLink(first,'Existing')
+    await expect(service.addWikiAccountLink(first,'existing')).resolves.toMatchObject({wikiUsername:'Existing'})
+    await expect(service.addWikiAccountLink(first,'Other')).rejects.toThrow('refusée')
+    await expect(service.addWikiAccountLink(second,'Existing')).rejects.toThrow()
+    await expect(service.addWikiAccountLink(second,'NewPlayer')).resolves.toMatchObject({wikiUsername:'NewPlayer'})
+    expect(await service.wikiAccountLink(first)).toMatchObject({wikiUsername:'Existing'})
+  })
+
   it('clears imported legacy recap tracking once, then retains new published recap IDs', async () => {
     const service = await open()
     const old = { threadId: 'session-old', guildId: 'guild', sessionDate: '2099-10-12', partIndex: 0, messageId: 'old-message' }
@@ -170,6 +181,67 @@ describe('Pf2PersistenceService', () => {
     await service.saveSessionFinishReport(second.id,100,'Nouveau bilan',{actors:['Actor.other'],coins})
     const rows=await currentDataSource().query('SELECT session_id, actor_uuid, gp, sp, cp, status FROM pf2_session_coin_award')
     expect(rows).toEqual([{session_id:second.id,actor_uuid:'Actor.hero',gp:10,sp:2,cp:0,status:'pending'}])
+  })
+
+  it('isolates session numbers and CRUD by JDR table', async () => {
+    const service = await open()
+    const legacy = await service.createSession({ sessionNumber: 1, title: 'Legacy' })
+    const ghosts = await service.createSession({ sessionNumber: 1, title: 'Ghosts' }, 'season-of-ghosts')
+    expect(legacy.jdrTableId).toBe('pathfinder-society')
+    expect(ghosts.jdrTableId).toBe('season-of-ghosts')
+    expect((await service.listSessions()).map(s => s.id)).toEqual([legacy.id])
+    expect((await service.listSessions('season-of-ghosts')).map(s => s.id)).toEqual([ghosts.id])
+    expect(await service.getSession(ghosts.id)).toBeNull()
+    expect(await service.updateSession(ghosts.id, { title: 'Wrong table' })).toBeNull()
+    await service.deleteSession(ghosts.id)
+    expect(await service.getSession(ghosts.id, 'season-of-ghosts')).toMatchObject({ title: 'Ghosts' })
+    await expect(service.createSession({ sessionNumber: 1 }, 'season-of-ghosts')).rejects.toThrow('existe déjà')
+    await service.updateSession(ghosts.id, { sessionXp: 100 }, 'season-of-ghosts')
+    expect(await service.getSession(ghosts.id, 'season-of-ghosts')).toMatchObject({ sessionXp: 100 })
+    await service.deleteSession(ghosts.id, 'season-of-ghosts')
+    expect(await service.getSession(ghosts.id, 'season-of-ghosts')).toBeNull()
+  })
+
+  it('keeps active Discord sessions independent between tables', async () => {
+    const service = await open()
+    const legacy = await service.createSession({ sessionNumber: 1 })
+    const ghosts = await service.createSession({ sessionNumber: 1 }, 'season-of-ghosts')
+    await expect(service.rememberSessionDiscordChannel(ghosts.id, 'channel-b', 'guild-b')).rejects.toThrow('introuvable')
+    await service.rememberSessionDiscordChannel(ghosts.id, 'channel-b', 'guild-b', 'season-of-ghosts')
+    expect(await service.hasActiveSessionDiscordChannel()).toBe(false)
+    expect(await service.activeSessionForDiscordChannel('channel-b')).toBeNull()
+    await service.rememberSessionDiscordChannel(legacy.id, 'channel-a', 'guild-a')
+    expect(await service.hasActiveSessionDiscordChannel()).toBe(true)
+    expect(await service.activeSessionForDiscordChannel('channel-a')).toMatchObject({ id: legacy.id })
+    expect(await service.activeSessionForDiscordChannel('channel-b', 'season-of-ghosts')).toMatchObject({ id: ghosts.id })
+    await service.closeSessionDiscordChannel(ghosts.id)
+    expect(await service.hasActiveSessionDiscordChannel('season-of-ghosts')).toBe(true)
+    await service.closeSessionDiscordChannel(ghosts.id, 'season-of-ghosts')
+    expect(await service.hasActiveSessionDiscordChannel('season-of-ghosts')).toBe(false)
+    expect(await service.hasActiveSessionDiscordChannel()).toBe(true)
+  })
+
+  it('migrates existing sessions without changing their identity or numbers', async () => {
+    const service = await open()
+    const existing = await service.createSession({ sessionNumber: 17, participants: ['Actor.hero'], sessionXp: 400 })
+    const db = currentDataSource()
+    // Reconstruct the exact pre-062 session schema on this isolated test database.
+    await db.query('DROP INDEX idx_pf2_session_table_number')
+    await db.query('ALTER TABLE pf2_session DROP COLUMN jdr_table_id')
+    await db.query('CREATE UNIQUE INDEX idx_pf2_session_number ON pf2_session (session_number)')
+    await db.query("DELETE FROM pf2_schema_migration WHERE id='062-session-jdr-table'")
+    await db.destroy()
+    const reopened = await open()
+    expect(await reopened.getSession(existing.id)).toMatchObject({
+      id: existing.id, jdrTableId: 'pathfinder-society', sessionNumber: 17, participants: ['Actor.hero'], sessionXp: 400,
+    })
+    expect(await reopened.listSessions('season-of-ghosts')).toEqual([])
+    await expect(reopened.createSession({ sessionNumber: 17 }, 'season-of-ghosts')).resolves.toMatchObject({ jdrTableId: 'season-of-ghosts' })
+    expect(await migrationBackups()).toEqual(expect.arrayContaining([expect.stringContaining('pf2-before-062-')]))
+    await currentDataSource().destroy()
+    const again = await open()
+    expect((await again.listSessions()).map(s => s.id)).toEqual([existing.id])
+    expect(await again.listSessions('season-of-ghosts')).toHaveLength(1)
   })
 
   it('creates, updates, migrates and preserves complete sessions', async () => {
@@ -326,6 +398,23 @@ describe('Pf2PersistenceService', () => {
 
     await expect(service.deleteWikiAccountLink('123456789012345678')).resolves.toBe(true)
     await expect(service.wikiAccountLink('123456789012345678')).resolves.toBeNull()
+  })
+
+  it('restricts new session content links to the campaign table including nested volumes',async()=>{
+    const service=await open()
+    await service.replaceCatalogueSnapshot({schemaVersion:2,meta:{},files:[],collections:[],arcs:[],sections:[],narrativeThreads:[],entries:[
+      {id:'season-of-ghosts',kind:'campaign',parts:[{id:'season-of-ghosts-volume-1',kind:'volume_aventure',playableComponents:[{id:'chapter',title:'Chapter',description:'',order:1,continuity:{mode:'free',returnToHubPossible:true,recommendedSameParty:false,notes:''}}]}]},
+      {id:'society-adventure',kind:'adventure',titleFr:'Éclaireurs'}
+    ]})
+    const link={scenarioId:'season-of-ghosts-volume-1',componentId:'chapter'}
+    const ghost=await service.createSession({sessionNumber:1,content:[link]},'season-of-ghosts')
+    expect(ghost.content).toEqual([{...link,sortOrder:0}])
+    const legacy=await service.createSession({sessionNumber:1,content:[{scenarioId:'society-adventure'}]})
+    await expect(service.updateSession(legacy.id,{content:[link]})).rejects.toThrow('hors de cette table')
+    await expect(service.updateSession(ghost.id,{content:[{scenarioId:'society-adventure'}]},'season-of-ghosts')).rejects.toThrow('hors de cette table')
+    await expect(service.saveSessionFinishReport(ghost.id,100,'test')).rejects.toThrow('historique introuvable')
+    expect(await service.sessionFinishReport(ghost.id)).toBeNull()
+    expect((await service.getSession(ghost.id,'season-of-ghosts'))?.content).toEqual([{...link,sortOrder:0}])
   })
 
   it('links sessions to catalogue scenarios and optional playable components', async () => {

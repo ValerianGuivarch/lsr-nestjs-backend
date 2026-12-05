@@ -4,6 +4,25 @@ import type { Pf2Session } from '../pf2-storage/Pf2PersistenceService'
 describe('Pf2SessionsController', () => {
   const resume: Pf2Session = { id: 'resume-1', sessionNumber: 1, date: '', inGameStartDate: '', inGameEndDate: '', title: '', participants: [], longSummaryAuthor: null, shortSummaryAuthor: null, sessionXp: 0, longSummaryXp: 0, shortSummaryXp: 0, shortSummary: 'Texte court', discordMessageId: null, published: false, createdAt: '', updatedAt: '' }
 
+  it('lists Ghosts sessions without historical bonus normalization',async()=>{
+    const persistence={listSessions:jest.fn().mockResolvedValue([{...resume,jdrTableId:'season-of-ghosts'}]),updateSession:jest.fn()}
+    const controller=new Pf2SessionsController(persistence as never,{} as never)
+    expect(controller.ghostsCalendar()).toEqual({label:'Calendrier impérial du Tian Xia',startYear:7223})
+    await expect(controller.list('season-of-ghosts')).resolves.toHaveLength(1)
+    expect(persistence.listSessions).toHaveBeenCalledTimes(1)
+    expect(persistence.listSessions).toHaveBeenCalledWith('season-of-ghosts')
+    expect(persistence.updateSession).not.toHaveBeenCalled()
+    await expect(controller.list('unknown')).rejects.toThrow('Table de JDR inconnue')
+  })
+
+  it('returns a JSON object even when no Ghosts session is planned',async()=>{
+    const persistence={ghostsPlanning:jest.fn().mockResolvedValue(null)}
+    const controller=new Pf2SessionsController(persistence as never,{} as never)
+    await expect(controller.ghostsPlanning()).resolves.toEqual({date:null})
+    persistence.ghostsPlanning.mockResolvedValue({date:'2099-01-02',guildId:'g',channelId:'c'})
+    await expect(controller.ghostsPlanning()).resolves.toEqual({date:'2099-01-02',guildId:'g',channelId:'c'})
+  })
+
   it('keeps the SQLite save successful when Discord is unavailable', async () => {
     const persistence = {
       createSession: jest.fn().mockResolvedValue(resume),

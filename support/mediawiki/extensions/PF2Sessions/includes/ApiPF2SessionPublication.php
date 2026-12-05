@@ -16,7 +16,7 @@ class ApiPF2SessionPublication extends ApiBase {
 
         $config = MediaWikiServices::getInstance()->getMainConfig();
         $base = rtrim( $config->get( 'PF2SessionsApiBase' ), '/' );
-        $url = $base . '/wiki/sessions/' . rawurlencode( $params['id'] ) . '/publication';
+        $url = $base . '/wiki/sessions/' . rawurlencode( $params['id'] ) . '/publication' . '?table=' . rawurlencode( $params['table'] );
 
         try {
             $client = MediaWikiServices::getInstance()
@@ -53,6 +53,7 @@ class ApiPF2SessionPublication extends ApiBase {
 
     public function getAllowedParams() {
         return [
+            'table' => [ ApiBase::PARAM_TYPE => [ 'pathfinder-society', 'season-of-ghosts' ], ApiBase::PARAM_DFLT => 'pathfinder-society' ],
             'id' => [ ApiBase::PARAM_TYPE => 'string', ApiBase::PARAM_REQUIRED => true ],
             'published' => [ ApiBase::PARAM_TYPE => 'string', ApiBase::PARAM_REQUIRED => true ],
         ];

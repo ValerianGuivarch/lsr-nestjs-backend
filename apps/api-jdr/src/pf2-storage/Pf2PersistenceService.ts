@@ -1,3 +1,4 @@
+import { LEGACY_JDR_TABLE_ID, isJdrTableId, tableForCampaign, type JdrTableId } from '../pf2-tables/JdrTables'
 import { migrateFoundryItemEdits } from '../foundry/FoundryItemEdits'
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
@@ -50,10 +51,10 @@ const referenceFiles = {
 
 type ReferenceKind = keyof typeof referenceFiles
 type RecordRow = { id: string; name: string | null; payload: string }
-type SessionRow = { id: string; session_number: number; date: string; in_game_start_date: string; in_game_end_date: string; title: string; participants: string; long_summary_author: string | null; short_summary_author: string | null; session_xp: number; long_summary_xp: number; short_summary_xp: number; short_summary: string; discord_message_id: string | null; published: number; created_at: string; updated_at: string }
+type SessionRow = { jdr_table_id: JdrTableId; id: string; session_number: number; date: string; in_game_start_date: string; in_game_end_date: string; title: string; participants: string; long_summary_author: string | null; short_summary_author: string | null; session_xp: number; long_summary_xp: number; short_summary_xp: number; short_summary: string; discord_message_id: string | null; published: number; created_at: string; updated_at: string }
 type SessionContentRow = { session_id: string; scenario_id: string; component_id: string; sort_order: number }
 export type Pf2SessionContentLink = { scenarioId: string; componentId: string | null; sortOrder: number }
-export type Pf2Session = { id: string; sessionNumber: number; date: string; inGameStartDate: string; inGameEndDate: string; title: string; participants: string[]; longSummaryAuthor: string | null; shortSummaryAuthor: string | null; sessionXp: number; longSummaryXp: number; shortSummaryXp: number; shortSummary: string; discordMessageId: string | null; published: boolean; content?: Pf2SessionContentLink[]; createdAt: string; updatedAt: string }
+export type Pf2Session = { jdrTableId?: JdrTableId; id: string; sessionNumber: number; date: string; inGameStartDate: string; inGameEndDate: string; title: string; participants: string[]; longSummaryAuthor: string | null; shortSummaryAuthor: string | null; sessionXp: number; longSummaryXp: number; shortSummaryXp: number; shortSummary: string; discordMessageId: string | null; published: boolean; content?: Pf2SessionContentLink[]; createdAt: string; updatedAt: string }
 export type Pf2SessionInput = { id?: unknown; sessionNumber?: unknown; date?: unknown; inGameStartDate?: unknown; inGameEndDate?: unknown; endDate?: unknown; title?: unknown; participants?: unknown; longSummaryAuthor?: unknown; shortSummaryAuthor?: unknown; sessionXp?: unknown; longSummaryXp?: unknown; shortSummaryXp?: unknown; shortSummary?: unknown; published?: unknown; content?: unknown }
 export type JournalRevelation = { journalNumber: number; revealedAt: string; revealedBy: string | null; discordMessageId: string | null }
 export type JournalDefinitionRecord = { number: number; title: string; content: string; dependencies: number[]; createdAt: string; updatedAt: string }
@@ -275,6 +276,17 @@ export class Pf2PersistenceService implements OnModuleInit {
       [discordId, username],
     )
     return (await this.wikiAccountLink(discordId))!
+  }
+
+  /** Second-table onboarding may add an account, never replace a shared identity. */
+  async addWikiAccountLink(discordUserId: string, wikiUsername: string): Promise<WikiAccountLink> {
+    const discordId=discordUserId.trim()
+    const username=wikiUsername.trim()
+    if (!/^\d{5,30}$/.test(discordId) || !username) throw new Error('Identité Discord/Wiki invalide.')
+    await this.dataSource.query('INSERT INTO pf2_wiki_account_link(discord_user_id,wiki_username) VALUES (?,?) ON CONFLICT(discord_user_id) DO NOTHING',[discordId,username])
+    const link=await this.wikiAccountLink(discordId)
+    if (!link || link.wikiUsername.toLowerCase()!==username.toLowerCase()) throw new Error('Ce membre possède déjà un autre compte Wiki. Modification globale refusée.')
+    return link
   }
 
   async deleteWikiAccountLink(discordUserId: string): Promise<boolean> {
@@ -1178,13 +1190,15 @@ export class Pf2PersistenceService implements OnModuleInit {
     }))
   }
 
-  async listSessions(): Promise<Pf2Session[]> {
-    const rows = await this.dataSource.query('SELECT id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, discord_message_id, published, created_at, updated_at FROM pf2_session ORDER BY session_number ASC') as SessionRow[]
+  async listSessions(tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<Pf2Session[]> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
+    const rows = await this.dataSource.query('SELECT id, jdr_table_id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, discord_message_id, published, created_at, updated_at FROM pf2_session WHERE jdr_table_id = ? ORDER BY session_number ASC', [tableId]) as SessionRow[]
     return this.attachSessionContent(rows.map((row) => this.session(row)))
   }
 
-  async getSession(id: string): Promise<Pf2Session | null> {
-    const rows = await this.dataSource.query('SELECT id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, discord_message_id, published, created_at, updated_at FROM pf2_session WHERE id = ?', [id]) as SessionRow[]
+  async getSession(id: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<Pf2Session | null> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
+    const rows = await this.dataSource.query('SELECT id, jdr_table_id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, discord_message_id, published, created_at, updated_at FROM pf2_session WHERE id = ? AND jdr_table_id = ?', [id, tableId]) as SessionRow[]
     if (!rows[0]) return null
     return (await this.attachSessionContent([this.session(rows[0])]))[0] ?? null
   }
@@ -1193,35 +1207,84 @@ export class Pf2PersistenceService implements OnModuleInit {
     return { ...current, ...this.sessionInput(input, current) }
   }
 
-  async createSession(input: Pf2SessionInput): Promise<Pf2Session> {
+  async createSession(input: Pf2SessionInput, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<Pf2Session> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
     const id = input.id === undefined ? randomUUID() : this.requiredSessionId(input.id)
     const session = this.sessionInput(input)
-    const content = await this.sessionContentInput(input.content, [])
-    await this.assertAvailableSessionNumber(session.sessionNumber)
+    await this.assertSessionCharacters(tableId, session)
+    const content = await this.sessionContentInput(input.content, [], tableId)
+    await this.assertAvailableSessionNumber(session.sessionNumber, tableId)
     await this.dataSource.transaction(async (manager) => {
-      await manager.query('INSERT INTO pf2_session (id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, published, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)', [id, session.sessionNumber, session.date, session.inGameStartDate, session.inGameEndDate, session.title, JSON.stringify(session.participants), session.longSummaryAuthor, session.shortSummaryAuthor, session.sessionXp, session.longSummaryXp, session.shortSummaryXp, session.shortSummary, session.published ? 1 : 0])
+      await manager.query('INSERT INTO pf2_session (id, jdr_table_id, session_number, date, in_game_start_date, in_game_end_date, title, participants, long_summary_author, short_summary_author, session_xp, long_summary_xp, short_summary_xp, short_summary, published, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)', [id, tableId, session.sessionNumber, session.date, session.inGameStartDate, session.inGameEndDate, session.title, JSON.stringify(session.participants), session.longSummaryAuthor, session.shortSummaryAuthor, session.sessionXp, session.longSummaryXp, session.shortSummaryXp, session.shortSummary, session.published ? 1 : 0])
       await this.replaceSessionContent(id, content, manager)
     })
-    const created = await this.getSession(id)
+    const created = await this.getSession(id, tableId)
     if (!created) throw new Error('La séance créée est introuvable.')
     return created
   }
 
-  async updateSession(id: string, input: Pf2SessionInput): Promise<Pf2Session | null> {
-    const current = await this.getSession(this.requiredSessionId(id))
+  async updateSession(id: string, input: Pf2SessionInput, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<Pf2Session | null> {
+    const current = await this.getSession(this.requiredSessionId(id), tableId)
     if (!current) return null
     const session = this.sessionInput(input, current)
-    const content = await this.sessionContentInput(input.content, current.content ?? [])
-    await this.assertAvailableSessionNumber(session.sessionNumber, current.id)
+    await this.assertSessionCharacters(tableId, session)
+    const content = await this.sessionContentInput(input.content, current.content ?? [], tableId)
+    await this.assertAvailableSessionNumber(session.sessionNumber, tableId, current.id)
     await this.dataSource.transaction(async (manager) => {
       await manager.query('UPDATE pf2_session SET session_number = ?, date = ?, in_game_start_date = ?, in_game_end_date = ?, title = ?, participants = ?, long_summary_author = ?, short_summary_author = ?, session_xp = ?, long_summary_xp = ?, short_summary_xp = ?, short_summary = ?, published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [session.sessionNumber, session.date, session.inGameStartDate, session.inGameEndDate, session.title, JSON.stringify(session.participants), session.longSummaryAuthor, session.shortSummaryAuthor, session.sessionXp, session.longSummaryXp, session.shortSummaryXp, session.shortSummary, session.published ? 1 : 0, current.id])
       await this.replaceSessionContent(current.id, content, manager)
     })
-    return this.getSession(current.id)
+    return this.getSession(current.id, tableId)
+  }
+
+  /** Atomic start/finish for the actorless table; no legacy reward outbox. */
+  async ghostsPlanning(): Promise<{date:string;guildId:string;channelId:string}|null> {
+    const rows = await this.dataSource.query('SELECT planned_date AS date,guild_id AS guildId,channel_id AS channelId FROM pf2_ghosts_planning WHERE id=1')
+    return rows[0] ?? null
+  }
+
+  async setGhostsPlanning(date: string, guildId: string, channelId: string): Promise<void> {
+    const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris'}).format(new Date())
+    const parsed = new Date(date+'T00:00:00Z')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10)!==date || date<today || !guildId || !channelId) throw new Error('Date ou contexte de planification invalide.')
+    await this.dataSource.query('INSERT INTO pf2_ghosts_planning(id,planned_date,guild_id,channel_id) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET planned_date=excluded.planned_date,guild_id=excluded.guild_id,channel_id=excluded.channel_id,updated_at=CURRENT_TIMESTAMP',[date,guildId,channelId])
+  }
+
+  async startGhostsSession(input: Pf2SessionInput, channelId: string, guildId: string): Promise<Pf2Session> {
+    const tableId = 'season-of-ghosts'
+    const id = this.requiredSessionId(input.id)
+    if (!channelId || !guildId) throw new Error('Salon Discord absent.')
+    await this.dataSource.transaction(async manager => {
+      const active = await manager.query('SELECT 1 FROM pf2_session_discord_context c JOIN pf2_session s ON s.id=c.session_id WHERE s.jdr_table_id=? AND c.ended_at IS NULL', [tableId]) as unknown[]
+      if (active.length) throw new Error('Une séance est déjà active pour cette table.')
+      const rows = await manager.query('SELECT COALESCE(MAX(session_number),0)+1 AS next FROM pf2_session WHERE jdr_table_id=?', [tableId]) as Array<{next:number}>
+      const session = this.sessionInput({ ...input, sessionNumber: rows[0].next, published:false, sessionXp:0, shortSummaryXp:0, longSummaryXp:0 })
+      if (!session.participants.length) throw new Error('Aucun PJ présent.')
+      await this.assertSessionCharacters(tableId, session, manager)
+      await manager.query('INSERT INTO pf2_session (id,jdr_table_id,session_number,date,in_game_start_date,in_game_end_date,title,participants,session_xp,published) VALUES (?,?,?,?,?,?,?,?,0,0)', [id,tableId,session.sessionNumber,session.date,session.inGameStartDate,session.inGameEndDate,session.title,JSON.stringify(session.participants)])
+      await manager.query('INSERT INTO pf2_session_discord_context(session_id,channel_id,guild_id) VALUES (?,?,?)',[id,channelId,guildId])
+      await manager.query('DELETE FROM pf2_ghosts_planning WHERE id=1 AND planned_date=? AND guild_id=?',[session.date,guildId])
+    })
+    return (await this.getSession(id,tableId))!
+  }
+
+  async finishGhostsSession(channelId: string, guildId: string, xp: number, endDate?: string): Promise<Pf2Session> {
+    const tableId = 'season-of-ghosts'
+    if (!Number.isSafeInteger(xp) || xp < 0 || xp > 100000) throw new Error('XP invalide.')
+    let id = ''
+    await this.dataSource.transaction(async manager => {
+      const rows = await manager.query('SELECT s.id,s.in_game_end_date FROM pf2_session s JOIN pf2_session_discord_context c ON c.session_id=s.id WHERE s.jdr_table_id=? AND c.channel_id=? AND c.guild_id=? AND c.ended_at IS NULL', [tableId,channelId,guildId]) as Array<{id:string;in_game_end_date:string}>
+      if (rows.length !== 1) throw new Error('Aucune séance active unique dans ce salon.')
+      id = rows[0].id
+      const date = this.optionalDate(endDate, rows[0].in_game_end_date)
+      await manager.query('UPDATE pf2_session SET session_xp=?,in_game_end_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND jdr_table_id=?',[xp,date,id,tableId])
+      await manager.query('UPDATE pf2_session_discord_context SET ended_at=CURRENT_TIMESTAMP WHERE session_id=? AND ended_at IS NULL',[id])
+    })
+    return (await this.getSession(id,tableId))!
   }
 
   async sessionFinishReport(sessionId: string): Promise<{ xpTotal: number; content: string } | null> {
-    const rows = await this.dataSource.query('SELECT xp_total, content FROM pf2_session_finish_report WHERE session_id=? LIMIT 1', [sessionId]) as Array<{ xp_total: number; content: string }>
+    const rows = await this.dataSource.query('SELECT r.xp_total, r.content FROM pf2_session_finish_report r JOIN pf2_session s ON s.id=r.session_id WHERE r.session_id=? AND s.jdr_table_id=? LIMIT 1', [sessionId,LEGACY_JDR_TABLE_ID]) as Array<{ xp_total: number; content: string }>
     return rows.length ? { xpTotal: Number(rows[0].xp_total), content: rows[0].content } : null
   }
 
@@ -1229,6 +1292,8 @@ export class Pf2PersistenceService implements OnModuleInit {
     if (!/^[a-f0-9-]{36}$/i.test(sessionId)) throw new Error('ID de séance invalide.')
     if (!Number.isSafeInteger(xpTotal) || xpTotal < 0 || xpTotal > 10_000_000) throw new Error('XP total invalide.')
     await this.dataSource.transaction(async manager => {
+      const sessions = await manager.query('SELECT 1 FROM pf2_session WHERE id=? AND jdr_table_id=?',[sessionId,LEGACY_JDR_TABLE_ID])
+      if (!sessions.length) throw new Error('Séance historique introuvable.')
       // Freeze the recipient list on the very first confirmed report; a retry
       // must not credit a new participant or resurrect a historically manual award.
       const previous = await manager.query('SELECT session_id FROM pf2_session_finish_report WHERE session_id=?',[sessionId]) as Array<{session_id:string}>
@@ -1239,33 +1304,41 @@ export class Pf2PersistenceService implements OnModuleInit {
     })
   }
 
-  async rememberSessionDiscordChannel(sessionId: string, channelId: string, guildId: string): Promise<void> {
+  async rememberSessionDiscordChannel(sessionId: string, channelId: string, guildId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<void> {
     if (!channelId || !guildId) throw new Error('Salon Discord de séance absent.')
+    if (!await this.getSession(sessionId, tableId)) throw new Error('Séance introuvable pour cette table.')
     await this.dataSource.query(`INSERT INTO pf2_session_discord_context(session_id, channel_id, guild_id)
       VALUES (?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET channel_id=excluded.channel_id,
       guild_id=excluded.guild_id, started_at=CURRENT_TIMESTAMP, ended_at=NULL`, [sessionId, channelId, guildId])
   }
 
-  async activeSessionForDiscordChannel(channelId: string): Promise<Pf2Session | null> {
+  async activeSessionForDiscordChannel(channelId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<Pf2Session | null> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
     if (!channelId) return null
-    const rows = await this.dataSource.query(`SELECT session_id FROM pf2_session_discord_context
-      WHERE channel_id=? AND ended_at IS NULL ORDER BY started_at DESC LIMIT 2`, [channelId]) as Array<{ session_id: string }>
+    const rows = await this.dataSource.query(`SELECT c.session_id FROM pf2_session_discord_context c
+      JOIN pf2_session s ON s.id=c.session_id
+      WHERE c.channel_id=? AND s.jdr_table_id=? AND c.ended_at IS NULL ORDER BY c.started_at DESC LIMIT 2`, [channelId, tableId]) as Array<{ session_id: string }>
     // Never guess which session to close if more than one was started in this channel.
     if (rows.length !== 1) return null
-    return this.getSession(rows[0].session_id)
+    return this.getSession(rows[0].session_id, tableId)
   }
 
-  async hasActiveSessionDiscordChannel(): Promise<boolean> {
-    const rows = await this.dataSource.query('SELECT 1 FROM pf2_session_discord_context WHERE ended_at IS NULL LIMIT 1') as unknown[]
+  async hasActiveSessionDiscordChannel(tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<boolean> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
+    const rows = await this.dataSource.query(`SELECT 1 FROM pf2_session_discord_context c
+      JOIN pf2_session s ON s.id=c.session_id WHERE c.ended_at IS NULL AND s.jdr_table_id=? LIMIT 1`, [tableId]) as unknown[]
     return rows.length > 0
   }
 
-  async closeSessionDiscordChannel(sessionId: string): Promise<void> {
-    await this.dataSource.query('UPDATE pf2_session_discord_context SET ended_at=CURRENT_TIMESTAMP WHERE session_id=? AND ended_at IS NULL', [sessionId])
+  async closeSessionDiscordChannel(sessionId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<void> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
+    await this.dataSource.query(`UPDATE pf2_session_discord_context SET ended_at=CURRENT_TIMESTAMP
+      WHERE session_id=? AND ended_at IS NULL AND session_id IN (SELECT id FROM pf2_session WHERE jdr_table_id=?)`, [sessionId, tableId])
   }
 
-  async deleteSession(id: string): Promise<void> {
+  async deleteSession(id: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<void> {
     const sessionId = this.requiredSessionId(id)
+    if (!await this.getSession(sessionId, tableId)) return
     await this.dataSource.transaction(async (manager) => {
       await manager.query('DELETE FROM pf2_session_content WHERE session_id = ?', [sessionId])
       await manager.query('DELETE FROM pf2_session WHERE id = ?', [sessionId])
@@ -2033,6 +2106,22 @@ export class Pf2PersistenceService implements OnModuleInit {
       // Seed only once; later changes in the Wiki must remain authoritative.
       await manager.query("UPDATE pf2_player_character_help SET unfinished_level=4, next_level_for=COALESCE(next_level_for, 4), updated_at=CURRENT_TIMESTAMP WHERE npc_id='npc_pj_pepin' AND unfinished_level IS NULL")
     })
+    await this.applyMigration('062-session-jdr-table', async manager => {
+      await manager.query("ALTER TABLE pf2_session ADD COLUMN jdr_table_id TEXT NOT NULL DEFAULT 'pathfinder-society' CHECK (jdr_table_id IN ('pathfinder-society', 'season-of-ghosts'))")
+      await manager.query('DROP INDEX IF EXISTS idx_pf2_session_number')
+      await manager.query('CREATE UNIQUE INDEX idx_pf2_session_table_number ON pf2_session (jdr_table_id, session_number)')
+    })
+    await this.applyMigration('063-player-profile-jdr-table', async manager => {
+      await manager.query("ALTER TABLE pf2_player_character_profile ADD COLUMN jdr_table_id TEXT NOT NULL DEFAULT 'pathfinder-society' CHECK (jdr_table_id IN ('pathfinder-society', 'season-of-ghosts'))")
+      await manager.query('ALTER TABLE pf2_player_character_profile ADD COLUMN foundry_actor_uuid TEXT')
+      await manager.query('CREATE UNIQUE INDEX idx_pf2_profile_foundry_actor ON pf2_player_character_profile(foundry_actor_uuid) WHERE foundry_actor_uuid IS NOT NULL')
+      await manager.query('CREATE INDEX idx_pf2_profile_table_players ON pf2_player_character_profile(jdr_table_id, is_player)')
+    })
+    await this.applyMigration('064-preparation-table-and-planning', async manager => {
+      await manager.query("ALTER TABLE pf2_session_preparation ADD COLUMN jdr_table_id TEXT NOT NULL DEFAULT 'pathfinder-society' CHECK (jdr_table_id IN ('pathfinder-society','season-of-ghosts'))")
+      await manager.query('CREATE INDEX idx_pf2_preparation_table ON pf2_session_preparation(jdr_table_id,updated_at)')
+      await manager.query("CREATE TABLE pf2_ghosts_planning (id INTEGER PRIMARY KEY CHECK(id=1), planned_date TEXT NOT NULL, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+    })
     await this.assertDatabaseIntegrity(this.dataSource, 'base SQLite après migrations')
   }
 
@@ -2314,7 +2403,7 @@ export class Pf2PersistenceService implements OnModuleInit {
     return sessions.map((session) => ({ ...session, content: bySession.get(session.id) ?? [] }))
   }
 
-  private async sessionContentInput(value: unknown, fallback: Pf2SessionContentLink[]): Promise<Pf2SessionContentLink[]> {
+  private async sessionContentInput(value: unknown, fallback: Pf2SessionContentLink[], tableId: JdrTableId): Promise<Pf2SessionContentLink[]> {
     if (value === undefined) return fallback.map((link, index) => ({ scenarioId: link.scenarioId, componentId: link.componentId ?? null, sortOrder: index }))
     if (!Array.isArray(value)) throw new Error('content doit être une liste de scénarios/composants joués.')
 
@@ -2347,12 +2436,14 @@ export class Pf2PersistenceService implements OnModuleInit {
     ) as Array<{ id: string; payload: string }>
 
     const entries = new Map<string, Record<string, unknown>>()
+    const roots = new Map<string,string>()
 
     for (const row of rows) {
       const entry = this.objectJson(row.payload)
 
       // L'entrée principale reste prioritaire si jamais un ID était dupliqué.
       entries.set(row.id, entry)
+      roots.set(row.id,row.id)
 
       const parts = Array.isArray(entry.parts) ? entry.parts : []
       for (const rawPart of parts) {
@@ -2364,6 +2455,7 @@ export class Pf2PersistenceService implements OnModuleInit {
 
         if (!partId || entries.has(partId)) continue
         entries.set(partId, rawPart)
+        roots.set(partId,row.id)
       }
     }
 
@@ -2371,6 +2463,7 @@ export class Pf2PersistenceService implements OnModuleInit {
       if (!entries.has(scenarioId)) {
         throw new Error(`Scénario de séance introuvable : ${scenarioId}.`)
       }
+      if (tableForCampaign(roots.get(scenarioId)!) !== tableId) throw new Error(`Scénario hors de cette table : ${scenarioId}.`)
     }
 
     for (const link of links) {
@@ -2402,13 +2495,33 @@ export class Pf2PersistenceService implements OnModuleInit {
     }
   }
 
-  private async assertAvailableSessionNumber(sessionNumber: number, exceptId?: string): Promise<void> {
-    const rows = await this.dataSource.query('SELECT id FROM pf2_session WHERE session_number = ? AND id <> ?', [sessionNumber, exceptId ?? '']) as Array<{ id: string }>
+  private async assertSessionCharacters(tableId: JdrTableId, session: Pick<Pf2Session, 'participants' | 'shortSummaryAuthor' | 'longSummaryAuthor'>, manager: DataSource | EntityManager = this.dataSource): Promise<void> {
+    const ids = [...new Set([...session.participants, session.shortSummaryAuthor, session.longSummaryAuthor].filter((id): id is string => !!id))]
+    for (const id of ids) {
+      // The legacy table still accepts historical Actor UUIDs absent from the
+      // codex/cache. Explicit profiles of the other table are never valid.
+      const rows = await manager.query('SELECT jdr_table_id,is_player FROM pf2_player_character_profile WHERE npc_id=?', [id]) as Array<{jdr_table_id:string;is_player:number}>
+      if (tableId === LEGACY_JDR_TABLE_ID) {
+        if (rows.some(row=>row.jdr_table_id!==tableId)) throw new Error('Personnage joueur hors de cette table.')
+      } else if (!rows.some(row=>row.jdr_table_id===tableId && row.is_player===1)) {
+        throw new Error('Personnage joueur introuvable pour cette table.')
+      }
+    }
+  }
+
+  private async assertAvailableSessionNumber(sessionNumber: number, tableId: JdrTableId, exceptId?: string): Promise<void> {
+    const rows = await this.dataSource.query('SELECT id FROM pf2_session WHERE session_number = ? AND jdr_table_id = ? AND id <> ?', [sessionNumber, tableId, exceptId ?? '']) as Array<{ id: string }>
     if (rows.length) throw new Error(`Le numéro de résumé ${sessionNumber} existe déjà.`)
   }
 
-  async saveSessionDiscordMessageId(id: string, messageId: string): Promise<void> {
-    await this.dataSource.query('UPDATE pf2_session SET discord_message_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [messageId, this.requiredSessionId(id)])
+  async tablePlayerNames(tableId: JdrTableId): Promise<Map<string,string>> {
+    if (!isJdrTableId(tableId)) throw new Error('Table de JDR inconnue.')
+    const rows = await this.dataSource.query('SELECT npc_id,display_name FROM pf2_player_character_profile WHERE jdr_table_id=? AND is_player=1',[tableId]) as Array<{npc_id:string;display_name:string}>
+    return new Map(rows.map(row=>[row.npc_id,row.display_name]))
+  }
+
+  async saveSessionDiscordMessageId(id: string, messageId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<void> {
+    await this.dataSource.query('UPDATE pf2_session SET discord_message_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND jdr_table_id = ?', [messageId, this.requiredSessionId(id), tableId])
   }
 
   private async readJson(filename: string): Promise<unknown> {
@@ -2434,7 +2547,7 @@ export class Pf2PersistenceService implements OnModuleInit {
 
   private name(item: Record<string, unknown>): string { return typeof item.nom === 'string' ? item.nom.trim() : this.title(item) }
   private title(item: Record<string, unknown>): string { return typeof item.titleFr === 'string' ? item.titleFr : typeof item.titleOriginal === 'string' ? item.titleOriginal : typeof item.id === 'string' ? item.id : '' }
-  private session(row: SessionRow): Pf2Session { return { id: row.id, sessionNumber: row.session_number, date: row.date, inGameStartDate: row.in_game_start_date ?? '', inGameEndDate: row.in_game_end_date ?? '', title: row.title, participants: this.participants(JSON.parse(row.participants), []), longSummaryAuthor: row.long_summary_author, shortSummaryAuthor: row.short_summary_author, sessionXp: row.session_xp, longSummaryXp: row.long_summary_xp, shortSummaryXp: row.short_summary_xp, shortSummary: row.short_summary, discordMessageId: row.discord_message_id, published: Number(row.published) !== 0, createdAt: row.created_at, updatedAt: row.updated_at } }
+  private session(row: SessionRow): Pf2Session { return { id: row.id, jdrTableId: row.jdr_table_id, sessionNumber: row.session_number, date: row.date, inGameStartDate: row.in_game_start_date ?? '', inGameEndDate: row.in_game_end_date ?? '', title: row.title, participants: this.participants(JSON.parse(row.participants), []), longSummaryAuthor: row.long_summary_author, shortSummaryAuthor: row.short_summary_author, sessionXp: row.session_xp, longSummaryXp: row.long_summary_xp, shortSummaryXp: row.short_summary_xp, shortSummary: row.short_summary, discordMessageId: row.discord_message_id, published: Number(row.published) !== 0, createdAt: row.created_at, updatedAt: row.updated_at } }
   private sessionInput(input: Pf2SessionInput, current?: Pf2Session): Omit<Pf2Session, 'id' | 'discordMessageId' | 'createdAt' | 'updatedAt'> {
     return {
       sessionNumber: this.sessionNumber(input.sessionNumber, current?.sessionNumber),

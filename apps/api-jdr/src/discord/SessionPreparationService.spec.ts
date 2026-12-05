@@ -27,6 +27,35 @@ describe('SessionPreparationService', () => {
   })
   afterEach(async () => { if (source.isInitialized) await source.destroy(); await rm(root, { recursive: true, force: true }) })
 
+  it('isolates preparation CRUD, sessions, and legacy broadcasts between tables',async()=>{
+    const legacy=await persistence.createSession({sessionNumber:1})
+    const ghost=await persistence.createSession({sessionNumber:1},'season-of-ghosts')
+    const body={summary:'MJ',stages:[]}
+    const prep=await service.create({title:'Fantômes',campaignId:'season-of-ghosts',sessionId:ghost.id,body},'season-of-ghosts') as {id:string;revision:number}
+    expect(await service.list()).toEqual([])
+    expect(await service.list('season-of-ghosts')).toHaveLength(1)
+    expect(await service.sessions()).toEqual([expect.objectContaining({id:legacy.id})])
+    await expect(service.get(prep.id)).rejects.toThrow('introuvable')
+    await expect(service.remove(prep.id)).rejects.toThrow('introuvable')
+    await expect(service.publishCounters(prep.id,prep.revision)).rejects.toThrow('introuvable')
+    await expect(service.share(prep.id,'block')).rejects.toThrow('introuvable')
+    await expect(service.create({title:'Wrong',campaignId:'season-of-ghosts',sessionId:legacy.id,body},'season-of-ghosts')).rejects.toThrow('introuvable')
+    const updated=await service.update(prep.id,{...prep,title:'Révisée',campaignId:'season-of-ghosts',sessionId:ghost.id,body},'season-of-ghosts')
+    expect(updated).toMatchObject({title:'Révisée',revision:2})
+    await service.remove(prep.id,'season-of-ghosts')
+    expect(await service.list('season-of-ghosts')).toEqual([])
+  })
+
+  it('stores the next confirmed date independently and replaces it on rescheduling',async()=>{
+    expect(await persistence.ghostsPlanning()).toBeNull()
+    await persistence.setGhostsPlanning('2099-01-01','ghosts','channel')
+    expect(await persistence.ghostsPlanning()).toEqual({date:'2099-01-01',guildId:'ghosts',channelId:'channel'})
+    await persistence.setGhostsPlanning('2099-01-02','ghosts','channel')
+    expect(await persistence.ghostsPlanning()).toMatchObject({date:'2099-01-02'})
+    await expect(persistence.setGhostsPlanning('2099-02-30','ghosts','channel')).rejects.toThrow()
+    expect(await persistence.listSessions()).toEqual([])
+  })
+
   it('persists bounded counters and publishes only selected public snapshots, never GM notes', async () => {
     const created = await service.create({title:'Test',body:{summary:'',stages:[{id:'s',title:'Suivi',blocks:[
       {id:'a',kind:'texte',title:'Test 1',text:'@compteur/v1 {"min":0,"max":10,"initial":5,"value":5,"broadcast":false}'},

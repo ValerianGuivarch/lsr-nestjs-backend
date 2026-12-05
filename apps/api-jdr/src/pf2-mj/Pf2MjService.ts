@@ -2036,6 +2036,15 @@ export class Pf2MjService {
         }
       }
       for (const number of target.numbers) {
+        // Canonical PFS filenames use S01-01 while catalogue numbers use 1-01.
+        // Match both numeric parts exactly (not substrings of other seasons).
+        const structured = /^(\d+)\s+(\d+)$/.exec(number)
+        const pfs = /\bpfs\s+s?0*(\d+)\s+0*(\d+)\b/.exec(base)
+        if (structured && pfs && Number(structured[1]) === Number(pfs[1]) && Number(structured[2]) === Number(pfs[2])) {
+          score = Math.max(score, 92)
+          evidence.push('numéro PFS')
+          continue
+        }
         if (!number || !base.includes(number)) continue
         const isStructuredNumber = /\d+\s+\d+/.test(number)
         if (isStructuredNumber && new RegExp(`\\bpfs\\s+${number.replace(/\s+/g, '\\s+')}\\b`).test(base)) {

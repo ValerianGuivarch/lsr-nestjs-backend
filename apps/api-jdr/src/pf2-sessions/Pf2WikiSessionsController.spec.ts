@@ -23,6 +23,53 @@ const published: Pf2Session = {
 }
 
 describe('Pf2WikiSessionsController', () => {
+  it('loads Ghosts history with actorless names without touching legacy data or bonuses', async () => {
+    const ghost = {...published,id:'ghost-1',jdrTableId:'season-of-ghosts',participants:['ghost-pj'],shortSummaryAuthor:'ghost-pj',shortSummaryXp:0}
+    const db = {listSessions:jest.fn().mockResolvedValue([ghost]),readFoundryActorCache:jest.fn(),updateSession:jest.fn(),readCatalogueSnapshot:jest.fn().mockResolvedValue({entries:[]}),readCuration:jest.fn().mockResolvedValue({})}
+    const codex = {listPlayers:jest.fn().mockResolvedValue([{npcId:'ghost-pj',displayName:'Fantôme'}])}
+    const controller = new Pf2WikiSessionsController(db as never,{} as never,codex as never)
+    const result = await controller.list('1','season-of-ghosts')
+    expect(result.sessions).toEqual([expect.objectContaining({id:'ghost-1',participantNames:['Fantôme'],shortSummaryAuthorName:'Fantôme',shortSummaryLevelAtStart:null})])
+    expect(result.calendar).toEqual({label:'Calendrier impérial du Tian Xia',startYear:7223})
+    expect(result.actors).toEqual([{uuid:'ghost-pj',name:'Fantôme'}])
+    expect(result.scenarios).toEqual([])
+    expect(db.listSessions).toHaveBeenCalledTimes(1)
+    expect(db.listSessions).toHaveBeenCalledWith('season-of-ghosts')
+    expect(db.readFoundryActorCache).not.toHaveBeenCalled()
+    expect(db.updateSession).not.toHaveBeenCalled()
+    await expect(controller.list('1','unknown')).rejects.toThrow('Table de JDR inconnue')
+  })
+
+  it('excludes the Ghosts campaign from the historical scenario choices',async()=>{
+    const catalogue={entries:[{id:'season-of-ghosts',kind:'campaign',parts:[{id:'season-of-ghosts-volume-1',kind:'volume_aventure'}]}]}
+    const curation={byId:{'season-of-ghosts':{playStatus:'in_progress'}}}
+    const db={listSessions:jest.fn().mockResolvedValue([]),readFoundryActorCache:jest.fn().mockResolvedValue([]),readCatalogueSnapshot:jest.fn().mockResolvedValue(catalogue),readCuration:jest.fn().mockResolvedValue(curation)}
+    const codex={listPlayers:jest.fn().mockResolvedValue([]),listCharacters:jest.fn().mockResolvedValue([]),listFactions:jest.fn().mockResolvedValue([])}
+    const controller=new Pf2WikiSessionsController(db as never,{} as never,codex as never)
+    expect((await controller.list('1')).scenarios).toEqual([])
+    expect((await controller.list('1','season-of-ghosts')).scenarios).toEqual([expect.objectContaining({id:'season-of-ghosts-volume-1',campaignId:'season-of-ghosts'})])
+  })
+
+  it('scopes Ghosts edits and publication and never sends legacy Discord messages', async () => {
+    const ghost = {...published,id:'ghost-1',jdrTableId:'season-of-ghosts',published:false}
+    const db = {getSession:jest.fn().mockImplementation(async(id,table)=>id==='ghost-1'&&table==='season-of-ghosts'?ghost:null),
+      updateSession:jest.fn().mockImplementation(async(id,input,table)=>id==='ghost-1'&&table==='season-of-ghosts'?{...ghost,...input}:null),
+      deleteSession:jest.fn(),saveSessionDiscordMessageId:jest.fn()}
+    const discord = {setResumePublication:jest.fn(),synchronizeResumeShortSummary:jest.fn().mockResolvedValue({status:'created',messageId:'ghost-message'})}
+    const controller = new Pf2WikiSessionsController(db as never,discord as never,{} as never)
+    await expect(controller.update('ghost-1',{shortSummary:'Résumé',content:[],shortSummaryXp:999},'season-of-ghosts')).resolves.toMatchObject({resume:{shortSummary:'Résumé'},discord:{status:'skipped'}})
+    expect(db.updateSession).toHaveBeenCalledWith('ghost-1',{shortSummary:'Résumé',content:[]},'season-of-ghosts')
+    await expect(controller.setPublication('ghost-1',{published:true},'season-of-ghosts')).resolves.toMatchObject({resume:{published:true}})
+    await expect(controller.update('resume-1',{title:'Wrong'},'season-of-ghosts')).rejects.toThrow('Séance introuvable')
+    await expect(controller.remove('resume-1','season-of-ghosts')).rejects.toThrow('Séance introuvable')
+    await controller.remove('ghost-1','season-of-ghosts')
+    expect(db.deleteSession).toHaveBeenCalledWith('ghost-1','season-of-ghosts')
+    expect(discord.setResumePublication).not.toHaveBeenCalled()
+    expect(discord.synchronizeResumeShortSummary).toHaveBeenCalledTimes(1)
+    expect(discord.synchronizeResumeShortSummary).toHaveBeenCalledWith(expect.objectContaining({id:'ghost-1',jdrTableId:'season-of-ghosts'}))
+    expect(db.saveSessionDiscordMessageId).toHaveBeenCalledWith('ghost-1','ghost-message','season-of-ghosts')
+  })
+
   it('protects the admin XP-aid endpoint with the server wiki key', async () => {
     const previous = process.env['PF2_WIKI_LOGIN_INTERNAL_KEY']
     process.env['PF2_WIKI_LOGIN_INTERNAL_KEY'] = 'private-server-test-key'

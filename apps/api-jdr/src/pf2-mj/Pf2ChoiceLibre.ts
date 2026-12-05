@@ -165,7 +165,7 @@ export class Pf2ChoiceLibreService {
     if (!catalogue.modules.some(m => m.key === moduleKey)) throw new BadRequestException('Module inconnu.')
     let rawBody: unknown = value.body
     if (rawBody === undefined) {
-      const rows = await this.db.query('SELECT body_json AS bodyJson FROM pf2_session_preparation WHERE id=?',[preparationId])
+      const rows = await this.db.query('SELECT body_json AS bodyJson FROM pf2_session_preparation WHERE id=? AND jdr_table_id=?',[preparationId,'pathfinder-society'])
       if (!rows.length) throw new BadRequestException('Préparation enregistrée introuvable.')
       rawBody = JSON.parse(rows[0].bodyJson)
     }

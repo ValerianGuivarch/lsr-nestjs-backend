@@ -1,3 +1,5 @@
+import { JDR_TABLES, LEGACY_JDR_TABLE_ID, isJdrTableId, type JdrTableId } from '../pf2-tables/JdrTables'
+import { progressionForTable, recordedXpForCharacter } from '../pf2-tables/JdrProgression'
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { randomUUID } from 'node:crypto'
@@ -12,7 +14,7 @@ import { levelForCareerXp } from '../pf2-sessions/Pf2CareerXp'
 import { GUIDED_CHARACTER_IDS, normalizeCharacterHelpName, PlayerHelpField, PlayerHelpLevel } from './PlayerCharacterHelp'
 import { MediaWikiClientService } from './MediaWikiClientService'
 
-type ProfileRow = { npc_id: string; wiki_page_title: string; display_name: string; wiki_portrait_filename: string | null; short_description: string; ancestry: string; character_class: string; objective: string; personality: string; is_player: number; is_published: number; created_at: string; updated_at: string }
+type ProfileRow = { jdr_table_id: JdrTableId; foundry_actor_uuid: string | null; npc_id: string; wiki_page_title: string; display_name: string; wiki_portrait_filename: string | null; short_description: string; ancestry: string; character_class: string; objective: string; personality: string; is_player: number; is_published: number; created_at: string; updated_at: string }
 type MjFaction = Record<string, unknown> & { id: string; nom: string; description: string; description_joueurs?: string; parent_id?: string | null; published?: boolean }
 type PlayerFactionRow = { id: string; name: string; normalized_name: string; parent_faction_id: string | null; wiki_page_title: string; description: string; source_mj_faction_id: string | null; published: number; created_at?: string; updated_at?: string }
 
@@ -282,15 +284,49 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listCharacters(): Promise<unknown[]> {
-    const rows = await this.db.query('SELECT * FROM pf2_player_character_profile WHERE is_published = 1 ORDER BY display_name COLLATE NOCASE') as ProfileRow[]
+    const rows = await this.db.query('SELECT * FROM pf2_player_character_profile WHERE is_published = 1 AND jdr_table_id=? ORDER BY display_name COLLATE NOCASE', [LEGACY_JDR_TABLE_ID]) as ProfileRow[]
     return Promise.all(rows.map(row => this.characterDto(row)))
   }
   async listAllCharacters(): Promise<unknown[]> {
     const rows = await this.db.query('SELECT * FROM pf2_player_character_profile ORDER BY display_name COLLATE NOCASE') as ProfileRow[]
     return Promise.all(rows.map(row => this.characterDto(row)))
   }
-  async listPlayers(): Promise<unknown[]> {
-    const rows = await this.db.query('SELECT * FROM pf2_player_character_profile WHERE is_player = 1 ORDER BY display_name COLLATE NOCASE') as ProfileRow[]
+  async ghostsAdminDirectory() {
+    const [players, owners, accounts, identities, sessions] = await Promise.all([
+      this.listPlayers('season-of-ghosts'), this.listPlayerAssignments('season-of-ghosts'),
+      this.persistence.listWikiAccountLinks(), this.persistence.listPlayerIdentities(),
+      this.persistence.listSessions('season-of-ghosts'),
+    ])
+    return {
+      characters: (players as Array<{npcId:string;displayName:string}>).map(player=>({
+        ...player, owners:owners.filter(owner=>owner.npcId===player.npcId),
+        progression:progressionForTable('season-of-ghosts',recordedXpForCharacter('season-of-ghosts',player.npcId,sessions)),
+      })),
+      accounts:accounts.map(account=>({discordUserId:account.discordUserId,wikiUsername:account.wikiUsername,
+        playerName:identities.find(identity=>identity.discordUserId===account.discordUserId)?.playerName??account.wikiUsername})),
+    }
+  }
+
+  async createGhostsPlayer(input: {displayName?:unknown;discordUserId?:unknown}) {
+    const displayName = this.required(typeof input?.displayName==='string'?input.displayName:'','Nom')
+    const discordUserId = typeof input?.discordUserId==='string'?input.discordUserId:''
+    if (!await this.persistence.wikiAccountLink(discordUserId)) throw new BadRequestException('Compte Discord/Wiki non associé.')
+    if (displayName.length>100 || /[\[\]{}|<>#\r\n]/.test(displayName)) throw new BadRequestException('Nom de personnage invalide.')
+    const npcId = 'player-'+randomUUID()
+    await this.db.transaction(async manager=>{
+      const title='Personnage:Saison des Fantômes/'+displayName
+      const existing=await manager.query('SELECT 1 FROM pf2_player_character_profile WHERE wiki_page_title=?',[title])
+      if(existing.length) throw new ConflictException('Ce nom de personnage existe déjà dans cette table.')
+      await this.persistence.saveRecord('pnj',{id:npcId,nom:displayName,description:'',aliases:[],factions:[],tags:[],statut:'Actif',scope:'global'})
+      await manager.query('INSERT INTO pf2_player_character_profile(npc_id,wiki_page_title,display_name,short_description,is_player,is_published,jdr_table_id) VALUES (?,?,?,?,1,0,?)',[npcId,title,displayName,'','season-of-ghosts'])
+      await manager.query('INSERT INTO pf2_player_character_owner(discord_user_id,npc_id) VALUES (?,?)',[discordUserId,npcId])
+    })
+    return this.character(npcId)
+  }
+
+  async listPlayers(tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<unknown[]> {
+    if (!isJdrTableId(tableId)) throw new BadRequestException('Table de JDR inconnue.')
+    const rows = await this.db.query('SELECT * FROM pf2_player_character_profile WHERE is_player = 1 AND jdr_table_id=? ORDER BY display_name COLLATE NOCASE', [tableId]) as ProfileRow[]
     return Promise.all(rows.map(row => this.characterDto(row)))
   }
   async character(npcId: string): Promise<unknown> {
@@ -298,16 +334,22 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
     if (!rows[0]) throw new NotFoundException('Personnage introuvable dans le carnet joueur.')
     return this.characterDto(rows[0])
   }
-  async createCharacter(input: { npcId: string; displayName: string; wikiPageTitle: string; wikiPortraitFilename?: string | null; shortDescription?: string; isPlayer?: boolean; published?: boolean }): Promise<unknown> {
+  async createCharacter(input: { npcId: string; displayName: string; wikiPageTitle: string; wikiPortraitFilename?: string | null; shortDescription?: string; isPlayer?: boolean; published?: boolean; jdrTableId?: unknown; foundryActorUuid?: unknown }): Promise<unknown> {
     const npc = await this.persistence.getRecord('pnj', input.npcId)
     if (!npc) throw new NotFoundException('PNJ MJ introuvable.')
     const displayName = this.required(input.displayName, 'Nom')
     const title = this.required(input.wikiPageTitle, 'Titre wiki')
     const shortDescription = this.shortDescription(input.shortDescription)
     const isPlayer = typeof input.isPlayer === 'boolean' ? input.isPlayer : this.isTaggedPlayer(npc)
+    const tableId = input.jdrTableId === undefined ? LEGACY_JDR_TABLE_ID : input.jdrTableId
+    if (!isJdrTableId(tableId)) throw new BadRequestException('Table de JDR inconnue.')
+    const foundryActorUuid = input.foundryActorUuid ?? null
+    if (foundryActorUuid !== null && (!isPlayer || !JDR_TABLES[tableId].foundryEnabled || typeof foundryActorUuid !== 'string' || !/^Actor\.[A-Za-z0-9]+$/.test(foundryActorUuid))) {
+      throw new BadRequestException('UUID Foundry invalide pour cette table.')
+    }
     const published = input.published !== false
     try {
-      await this.db.query('INSERT INTO pf2_player_character_profile (npc_id, wiki_page_title, display_name, wiki_portrait_filename, short_description, is_player, is_published) VALUES (?, ?, ?, ?, ?, ?, ?)', [input.npcId, title, displayName, input.wikiPortraitFilename ?? null, shortDescription, isPlayer ? 1 : 0, published ? 1 : 0])
+      await this.db.query('INSERT INTO pf2_player_character_profile (npc_id, wiki_page_title, display_name, wiki_portrait_filename, short_description, is_player, is_published, jdr_table_id, foundry_actor_uuid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.npcId, title, displayName, input.wikiPortraitFilename ?? null, shortDescription, isPlayer ? 1 : 0, published ? 1 : 0, tableId, foundryActorUuid])
     } catch (error) { throw new ConflictException('Une fiche joueur existe déjà pour ce PNJ ou ce titre wiki est déjà utilisé.') }
     return this.character(input.npcId)
   }
@@ -324,7 +366,8 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
     return this.character(npcId)
   }
   async addCharacterFaction(npcId: string, factionId: string): Promise<unknown> {
-    await this.character(npcId)
+    const character = await this.character(npcId) as {jdrTableId:JdrTableId}
+    if (!JDR_TABLES[character.jdrTableId].reputationsEnabled) throw new BadRequestException('Factions désactivées pour cette table.')
     for (const faction of await this.playerFactionAncestors(factionId)) {
       await this.db.query('INSERT OR IGNORE INTO pf2_player_character_faction (npc_id, player_faction_id) VALUES (?, ?)', [npcId, faction.id])
     }
@@ -346,38 +389,41 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
   }
   async profileCandidates(prefix = ''): Promise<Array<{ id: string; name: string; isPlayer: boolean }>> {
     const term = prefix.trim().toLocaleLowerCase()
-    const rows = await this.db.query('SELECT npc_id, display_name, is_player FROM pf2_player_character_profile WHERE is_published = 1 ORDER BY display_name COLLATE NOCASE') as Array<{ npc_id: string; display_name: string; is_player: number }>
+    const rows = await this.db.query('SELECT npc_id, display_name, is_player FROM pf2_player_character_profile WHERE is_published = 1 AND jdr_table_id=? ORDER BY display_name COLLATE NOCASE', [LEGACY_JDR_TABLE_ID]) as Array<{ npc_id: string; display_name: string; is_player: number }>
     return rows
       .filter(row => !term || row.display_name.toLocaleLowerCase().includes(term))
       .slice(0, 25)
       .map(row => ({ id: row.npc_id, name: row.display_name, isPlayer: row.is_player === 1 }))
   }
 
-  async assignPlayerOwner(discordUserId: string, npcId: string): Promise<{ discordUserId: string; wikiUsername: string; character: unknown }> {
+  async assignPlayerOwner(discordUserId: string, npcId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<{ discordUserId: string; wikiUsername: string; character: unknown }> {
     const link = await this.persistence.wikiAccountLink(discordUserId)
     if (!link) throw new BadRequestException('Ce membre Discord n’est associé à aucun compte Wiki. Utilise d’abord `/wiki-admin associer`.')
-    await this.character(npcId)
     await this.db.transaction(async manager => {
-      await manager.query('UPDATE pf2_player_character_profile SET is_player = 1, updated_at = CURRENT_TIMESTAMP WHERE npc_id = ?', [npcId])
+      const rows=await manager.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id=? AND jdr_table_id=?',[npcId,tableId])
+      if (!rows.length) throw new NotFoundException('Personnage introuvable pour cette table.')
+      await manager.query('UPDATE pf2_player_character_profile SET is_player = 1, updated_at = CURRENT_TIMESTAMP WHERE npc_id = ? AND jdr_table_id=?', [npcId,tableId])
       await manager.query('INSERT OR IGNORE INTO pf2_player_character_owner (discord_user_id, npc_id) VALUES (?, ?)', [discordUserId, npcId])
     })
     return { discordUserId, wikiUsername: link.wikiUsername, character: await this.character(npcId) }
   }
 
-  async removePlayerOwner(discordUserId: string, npcId: string): Promise<boolean> {
-    const rows = await this.db.query('SELECT 1 FROM pf2_player_character_owner WHERE discord_user_id = ? AND npc_id = ? LIMIT 1', [discordUserId, npcId]) as Array<Record<string, unknown>>
+  async removePlayerOwner(discordUserId: string, npcId: string, tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<boolean> {
+    const rows = await this.db.query('SELECT 1 FROM pf2_player_character_owner o JOIN pf2_player_character_profile p ON p.npc_id=o.npc_id WHERE o.discord_user_id = ? AND o.npc_id = ? AND p.jdr_table_id=? LIMIT 1', [discordUserId, npcId,tableId]) as Array<Record<string, unknown>>
     if (!rows.length) return false
     await this.db.query('DELETE FROM pf2_player_character_owner WHERE discord_user_id = ? AND npc_id = ?', [discordUserId, npcId])
     return true
   }
 
-  async listPlayerAssignments(): Promise<Array<{ discordUserId: string; wikiUsername: string | null; npcId: string; displayName: string }>> {
+  async listPlayerAssignments(tableId: JdrTableId = LEGACY_JDR_TABLE_ID): Promise<Array<{ discordUserId: string; wikiUsername: string | null; npcId: string; displayName: string }>> {
+    if (!isJdrTableId(tableId)) throw new BadRequestException('Table de JDR inconnue.')
     return this.db.query(
       `SELECT o.discord_user_id AS discordUserId, a.wiki_username AS wikiUsername, o.npc_id AS npcId, p.display_name AS displayName
        FROM pf2_player_character_owner o
        JOIN pf2_player_character_profile p ON p.npc_id = o.npc_id
        LEFT JOIN pf2_wiki_account_link a ON a.discord_user_id = o.discord_user_id
-       ORDER BY COALESCE(a.wiki_username, o.discord_user_id) COLLATE NOCASE, p.display_name COLLATE NOCASE`,
+       WHERE p.jdr_table_id=?
+       ORDER BY COALESCE(a.wiki_username, o.discord_user_id) COLLATE NOCASE, p.display_name COLLATE NOCASE`, [tableId],
     ) as Promise<Array<{ discordUserId: string; wikiUsername: string | null; npcId: string; displayName: string }>>
   }
 
@@ -389,17 +435,18 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
               COALESCE(c.portrait_known, 1) AS portraitKnown
        FROM pf2_player_character_profile p
        LEFT JOIN pf2_player_character_contact c ON c.player_npc_id = p.npc_id AND c.contact_npc_id = ?
-       WHERE p.is_player = 1
+       WHERE p.is_player = 1 AND p.jdr_table_id=?
        ORDER BY p.display_name COLLATE NOCASE`,
-      [contactNpcId],
+      [contactNpcId,LEGACY_JDR_TABLE_ID],
     ) as Array<{ npcId: string; displayName: string; wikiPageTitle: string; selected: number; portraitKnown: number }>
     return rows.map(row => ({ ...row, selected: row.selected === 1, portraitKnown: row.portraitKnown === 1 }))
   }
 
   async setPlayerContact(playerNpcId: string, contactNpcId: string, enabled: boolean): Promise<void> {
-    const players = await this.db.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id = ? AND is_player = 1 LIMIT 1', [playerNpcId]) as Array<Record<string, unknown>>
+    const players = await this.db.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id = ? AND is_player = 1 AND jdr_table_id=? LIMIT 1', [playerNpcId,LEGACY_JDR_TABLE_ID]) as Array<Record<string, unknown>>
     if (!players.length) throw new BadRequestException('Le personnage choisi n’est pas marqué comme PJ.')
     if (!(await this.persistence.getRecord('pnj', contactNpcId))) throw new NotFoundException('PNJ contact introuvable.')
+    if ((await this.db.query('SELECT 1 FROM pf2_player_character_profile WHERE npc_id=? AND jdr_table_id<>?',[contactNpcId,LEGACY_JDR_TABLE_ID])).length) throw new BadRequestException('Contact hors de cette table.')
     if (playerNpcId === contactNpcId) throw new BadRequestException('Un PJ ne peut pas être son propre contact.')
     if (enabled) {
       await this.ensureContactProfile(contactNpcId)
@@ -673,14 +720,27 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
 
   private async privateCharacterDto(row: ProfileRow): Promise<unknown> {
     const character = await this.characterDto(row) as Record<string, unknown>
+    const tableId = row.jdr_table_id
+    const table = JDR_TABLES[tableId]
+    let xpIdentity: string | null = row.npc_id
+    if (table.foundryEnabled) {
+      const links = await this.db.query('SELECT foundry_uuid FROM pf2_foundry_wiki_pj_link WHERE npc_id=?',[row.npc_id]) as Array<{foundry_uuid:string}>
+      const name = normalizeCharacterHelpName(row.npc_id === 'npc_pj_neyla_ketta' ? 'Neyla' : row.display_name)
+      const candidates = (await this.persistence.readFoundryActorCache()).filter(actor => normalizeCharacterHelpName(actor.name).startsWith(name + ' ('))
+      xpIdentity = row.foundry_actor_uuid ?? (links.length === 1 ? links[0].foundry_uuid : links.length === 0 && candidates.length === 1 ? candidates[0].uuid : null)
+    }
+    const progression = xpIdentity ? progressionForTable(tableId, recordedXpForCharacter(tableId, xpIdentity, await this.persistence.listSessions(tableId))) : null
     const backgrounds = await this.db.query('SELECT content FROM pf2_player_character_background WHERE npc_id = ? LIMIT 1', [row.npc_id]) as Array<{ content: string }>
     const notes = await this.db.query('SELECT content FROM pf2_player_character_notes WHERE npc_id = ? LIMIT 1', [row.npc_id]) as Array<{ content: string }>
     const contacts = await this.db.query('SELECT contact_npc_id AS contactNpcId, portrait_known AS portraitKnown FROM pf2_player_character_contact WHERE player_npc_id = ? ORDER BY created_at, contact_npc_id', [row.npc_id]) as Array<{ contactNpcId: string; portraitKnown: number }>
     return {
       ...character,
+      jdrTableId: tableId,
+      jdrTableName: table.name,
+      progression,
       background: backgrounds[0]?.content ?? '',
       notes: notes[0]?.content ?? '',
-      contacts: (await Promise.all(contacts.map(contact => this.privateContactDto(contact.contactNpcId, contact.portraitKnown !== 0)))).filter(Boolean),
+      contacts: table.contactsEnabled ? (await Promise.all(contacts.map(contact => this.privateContactDto(contact.contactNpcId, contact.portraitKnown !== 0)))).filter(Boolean) : [],
     }
   }
 
@@ -938,6 +998,7 @@ export class PlayerCodexService implements OnModuleInit, OnModuleDestroy {
     ) as PlayerFactionRow[]
     return {
       npcId: row.npc_id,
+      jdrTableId: row.jdr_table_id,
       wikiPageTitle: row.wiki_page_title,
       displayName: row.display_name,
       ancestry: row.ancestry ?? '',

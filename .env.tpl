@@ -48,6 +48,11 @@ PF2_MEDIAWIKI_BOT_USERNAME=
 PF2_MEDIAWIKI_BOT_PASSWORD=
 DISCORD_CLIENT_ID=
 DISCORD_GUILD_ID=
+# Seconde table facultative : laisser vide tant que le serveur n'est pas confirmé.
+DISCORD_SEASON_OF_GHOSTS_GUILD_ID=
+DISCORD_SEASON_OF_GHOSTS_SUMMARIES_CHANNEL_ID=
+# Comptes administrateurs globaux explicitement autorisés (IDs Discord séparés par des virgules).
+DISCORD_ADMIN_USER_IDS=
 DISCORD_CHARACTER_CHANNEL_NAME=personnages
 DISCORD_FACTIONS_CHANNEL_NAME=factions
 DISCORD_JOURNALS_CHANNEL_NAME=journaux

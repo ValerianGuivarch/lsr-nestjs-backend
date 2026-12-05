@@ -1,3 +1,4 @@
+import { JDR_TABLES, isJdrTableId, LEGACY_JDR_TABLE_ID } from '../pf2-tables/JdrTables'
 import {
   Body,
   Controller,
@@ -9,6 +10,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
@@ -34,9 +36,10 @@ export class Pf2SessionsController {
   ) {}
 
   @Get()
-  async list(): Promise<Pf2Session[]> {
-    await this.normalizeSummaryBonuses()
-    return this.persistence.listSessions()
+  async list(@Query('table') table: string = LEGACY_JDR_TABLE_ID): Promise<Pf2Session[]> {
+    if (!isJdrTableId(table)) throw new HttpException('Table de JDR inconnue.',HttpStatus.BAD_REQUEST)
+    if (table===LEGACY_JDR_TABLE_ID) { await this.normalizeSummaryBonuses(); return this.persistence.listSessions() }
+    return this.persistence.listSessions(table)
   }
 
   /**
@@ -80,6 +83,12 @@ export class Pf2SessionsController {
       matrix,
     }
   }
+
+  @Get('ghosts/calendar')
+  ghostsCalendar() { return JDR_TABLES['season-of-ghosts'].calendar }
+
+  @Get('ghosts/planning')
+  async ghostsPlanning() { return (await this.persistence.ghostsPlanning()) ?? {date:null} }
 
   @Get(':id')
   async get(

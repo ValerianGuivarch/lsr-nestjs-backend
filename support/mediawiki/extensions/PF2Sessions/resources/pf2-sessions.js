@@ -1,13 +1,18 @@
 ( function () {
     'use strict';
 
+    if ( !document.getElementById( 'n-pf2-ghosts-sessions' ) ) {
+        mw.util.addPortletLink( 'p-navigation', mw.util.getUrl( 'Special:PF2GhostsSessions' ), 'Saison des Fantômes — séances', 'n-pf2-ghosts-sessions' );
+    }
     var root = document.getElementById( 'pf2-sessions' );
     if ( !root ) {
         return;
     }
 
+    var table = root.dataset.table || 'pathfinder-society';
+    var ghosts = table === 'season-of-ghosts';
     var api = new mw.Api();
-    var state = { sessions: [], actors: [], scenarios: [], wikiLinks: { characters: [], factions: [] }, canContribute: false, canAdmin: false };
+    var state = { calendar: null, sessions: [], actors: [], scenarios: [], wikiLinks: { characters: [], factions: [] }, canContribute: false, canAdmin: false };
 
     function escapeHtml( value ) {
         var div = document.createElement( 'div' );
@@ -80,7 +85,7 @@
     }
 
     function longSummaryTitle( session ) {
-        return 'Séance:' + Number( session.sessionNumber );
+        return ( ghosts ? 'Séance:Saison des Fantômes/' : 'Séance:' ) + Number( session.sessionNumber );
     }
 
     function addLongSummaryLink( article, session ) {
@@ -155,6 +160,17 @@
                 }
             } );
         } );
+    }
+
+    function gameDateLabel() {
+        return state.calendar ? 'En jeu (' + state.calendar.label + ')' : 'En jeu';
+    }
+
+    function gameDateInput( name, value ) {
+        if ( state.calendar ) {
+            return '<input name="' + name + '" type="text" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" placeholder="' + escapeHtml( state.calendar.startYear + '-MM-JJ' ) + '" value="' + escapeHtml( value || '' ) + '">';
+        }
+        return '<input name="' + name + '" type="date" value="' + escapeHtml( value || '' ) + '">';
     }
 
     function formatDate( value ) {
@@ -312,9 +328,9 @@
               ( isPublished ? 'Remettre en brouillon' : 'Publier' ) + '</button>'
             : '';
         var adminButtons = state.canAdmin
-            ? '<a class="pf2-button pf2-primary" href="' +
+            ? ( ghosts ? '' : '<a class="pf2-button pf2-primary" href="' +
                 escapeHtml( mw.util.getUrl( 'Special:PF2SessionXp', { session: session.id } ) ) +
-                '" title="Aide XP privée pour la séance ' + escapeHtml( session.sessionNumber ) + '">Outil MJ · XP et or</a>' +
+                '" title="Aide XP privée pour la séance ' + escapeHtml( session.sessionNumber ) + '">Outil MJ · XP et or</a>' ) +
               '<button class="pf2-button pf2-danger" data-delete>Supprimer</button>'
             : '';
 
@@ -324,7 +340,7 @@
             '<h2 class="pf2-session-title">' + escapeHtml( session.title || ( 'Séance ' + session.sessionNumber ) ) + '</h2>' +
             '</div><div class="pf2-badges">' + status + completenessBadge + '</div></div>' +
             '<div class="pf2-session-meta">' + ( participants || '<span class="pf2-missing">Participants non renseignés</span>' ) + '</div>' +
-            '<div class="pf2-session-meta">En jeu : ' + displayValue( session.inGameStartDate ) +
+            '<div class="pf2-session-meta">' + escapeHtml( gameDateLabel() ) + ' : ' + displayValue( session.inGameStartDate ) +
                 ( session.inGameEndDate ? ' → ' + escapeHtml( session.inGameEndDate ) : ' → <span class="pf2-missing">Non renseigné</span>' ) + '</div>' +
             sessionContentHtml( session ) +
             '<dl class="pf2-session-facts">' +
@@ -352,8 +368,8 @@
               '<label>Numéro de séance<input name="sessionNumber" type="number" min="1" step="1" required value="' + escapeHtml( session.sessionNumber ) + '"></label>' +
               '<label>Date réelle<input name="date" type="date" value="' + escapeHtml( session.date || '' ) + '"></label>' +
               '<label class="pf2-span-2">Titre<input name="title" type="text" value="' + escapeHtml( session.title || '' ) + '"></label>' +
-              '<label>Date en jeu — début<input name="inGameStartDate" type="date" value="' + escapeHtml( session.inGameStartDate || '' ) + '"></label>' +
-              '<label>Date en jeu — fin<input name="inGameEndDate" type="date" value="' + escapeHtml( session.inGameEndDate || '' ) + '"></label>' +
+              '<label>' + escapeHtml( state.calendar ? gameDateLabel() : 'Date en jeu' ) + ' — début' + gameDateInput( 'inGameStartDate', session.inGameStartDate ) + '</label>' +
+              '<label>' + escapeHtml( state.calendar ? gameDateLabel() : 'Date en jeu' ) + ' — fin' + gameDateInput( 'inGameEndDate', session.inGameEndDate ) + '</label>' +
               '<label>XP séance<input name="sessionXp" type="number" min="0" step="1" value="' + escapeHtml( session.sessionXp ) + '"></label>' +
               '<label>Auteur résumé court<select name="shortSummaryAuthor">' + selectOptions( session.shortSummaryAuthor, true ) + '</select></label>' +
               '<label>Niveau du personnage au début de la séance — résumé court<input data-short-summary-level type="text" readonly value="' + escapeHtml( summaryRewardText( session.shortSummaryLevelAtStart, session.shortSummaryXp ) ) + '"></label>' +
@@ -437,7 +453,7 @@
                 var serial = ++previewSerial;
                 discordCount.textContent = 'calcul…';
                 api.postWithToken( 'csrf', {
-                    action: 'pf2sessionpreview',
+                    action: 'pf2sessionpreview', table: table,
                     format: 'json',
                     id: session.id,
                     payload: JSON.stringify( editorPayload( form ) )
@@ -487,14 +503,14 @@
         refreshDiscordLength();
         shortAuthor.addEventListener( 'change', function () {
             if ( shortAuthor.value !== ( session.shortSummaryAuthor || '' ) ) {
-                shortLevel.value = shortAuthor.value ? 'Calculé à l’enregistrement' : '—';
+                shortLevel.value = shortAuthor.value && !ghosts ? 'Calculé à l’enregistrement' : '—';
             } else {
                 shortLevel.value = summaryRewardText( session.shortSummaryLevelAtStart, session.shortSummaryXp );
             }
         } );
         longAuthor.addEventListener( 'change', function () {
             if ( longAuthor.value !== ( session.longSummaryAuthor || '' ) ) {
-                longLevel.value = longAuthor.value ? 'Calculé à l’enregistrement' : '—';
+                longLevel.value = longAuthor.value && !ghosts ? 'Calculé à l’enregistrement' : '—';
             } else {
                 longLevel.value = summaryRewardText( session.longSummaryLevelAtStart, session.longSummaryXp );
             }
@@ -530,7 +546,7 @@
 
     function render() {
         state.sessions.sort( function ( a, b ) { return Number( a.sessionNumber ) - Number( b.sessionNumber ); } );
-        root.innerHTML = state.sessions.map( sessionHtml ).join( '' );
+        root.innerHTML = ( state.calendar ? '<p class="pf2-session-meta">' + escapeHtml( state.calendar.label ) + ' — début de campagne : ' + escapeHtml( state.calendar.startYear ) + '.</p>' : '' ) + ( state.sessions.map( sessionHtml ).join( '' ) || '<p>Aucune séance enregistrée.</p>' );
         root.querySelectorAll( '.pf2-session' ).forEach( function ( article ) {
             var session = state.sessions.find( function ( item ) { return item.id === article.dataset.sessionId; } );
             if ( session ) { bindCard( article, session ); }
@@ -541,7 +557,7 @@
     function saveSession( id, payload, form ) {
         form.classList.add( 'pf2-saving' );
         api.postWithToken( 'csrf', {
-            action: 'pf2sessionupdate',
+            action: 'pf2sessionupdate', table: table,
             format: 'json',
             id: id,
             payload: JSON.stringify( payload )
@@ -564,12 +580,17 @@
         var label = published ? 'Publier cette séance ?' : 'Remettre cette séance en brouillon ?';
         if ( !window.confirm( label ) ) { return; }
         api.postWithToken( 'csrf', {
-            action: 'pf2sessionpublication',
+            action: 'pf2sessionpublication', table: table,
             format: 'json',
             id: id,
             published: published ? '1' : '0'
-        } ).then( function () {
-            mw.notify( published ? 'Séance publiée.' : 'Séance remise en brouillon.', { type: 'success' } );
+        } ).then( function ( response ) {
+            var discord = ( response.pf2 || {} ).discord || {};
+            if ( ghosts && published && discord.status === 'failed' ) {
+                mw.notify( 'Séance publiée dans le Wiki, mais Discord non synchronisé : ' + ( discord.reason || '' ), { type: 'warn' } );
+            } else {
+                mw.notify( published ? 'Séance publiée.' : 'Séance remise en brouillon.', { type: 'success' } );
+            }
             return load();
         } ).catch( function ( error ) {
             mw.notify( 'Impossible de modifier la publication : ' + error, { type: 'error' } );
@@ -579,7 +600,7 @@
     function deleteSession( id ) {
         if ( !window.confirm( 'Supprimer définitivement cette séance de la base SQLite ?' ) ) { return; }
         api.postWithToken( 'csrf', {
-            action: 'pf2sessiondelete',
+            action: 'pf2sessiondelete', table: table,
             format: 'json',
             id: id
         } ).then( function () {
@@ -592,8 +613,9 @@
 
     function load() {
         root.classList.add( 'pf2-loading' );
-        return api.get( { action: 'pf2sessions', format: 'json' } ).then( function ( data ) {
+        return api.get( { action: 'pf2sessions', table: table, format: 'json' } ).then( function ( data ) {
             var payload = data.pf2sessions || {};
+            state.calendar = ghosts ? payload.calendar || null : null;
             state.sessions = payload.sessions || [];
             state.actors = payload.actors || [];
             state.scenarios = payload.scenarios || [];

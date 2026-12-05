@@ -1,3 +1,4 @@
+import { LEGACY_JDR_TABLE_ID, isJdrTableId, type JdrTableId } from '../pf2-tables/JdrTables'
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { randomUUID } from 'node:crypto'
@@ -11,7 +12,7 @@ import { DiscordCommandsService } from './DiscordCommandsService'
 import { FoundryRelayService } from '../foundry/FoundryRelayService'
 import { hydratePreparationCounters, normalizePreparationBody, type PrepBody } from './PreparationBody'
 export type { PrepBlock, PrepStage, PrepBody } from './PreparationBody'
-type PrepRow = { id: string; title: string; campaign_id: string | null; scenario_id: string | null; session_id: string | null; body_json: string; revision: number; created_at: string; updated_at: string }
+type PrepRow = { jdr_table_id: JdrTableId; id: string; title: string; campaign_id: string | null; scenario_id: string | null; session_id: string | null; body_json: string; revision: number; created_at: string; updated_at: string }
 type Asset = { id: string; kind: 'personnage' | 'illustration'; campaignId: string; campaignTitle: string; title: string; portraitUrl: string; ascendance: string; revision: number }
 const ASSET_SELECT = 'SELECT id,kind,campaign_id AS campaignId,campaign_title AS campaignTitle,title,portrait_url AS portraitUrl,ascendance,revision FROM pf2_preparation_asset'
 type ContextRow = { session_id: string; channel_id: string; guild_id: string; ended_at: string | null }
@@ -35,16 +36,17 @@ export class SessionPreparationService {
   private optionalId(value: unknown, label: string): string | null { return this.trim(value, label, 160) || null }
   private body(value: unknown): PrepBody { return normalizePreparationBody(value) }
   private dto(row: PrepRow): Record<string, unknown> { return {
-    id: row.id, title: row.title, campaignId: row.campaign_id, scenarioId: row.scenario_id,
+    id: row.id, jdrTableId:row.jdr_table_id, title: row.title, campaignId: row.campaign_id, scenarioId: row.scenario_id,
     sessionId: row.session_id, body: hydratePreparationCounters(JSON.parse(row.body_json) as PrepBody),
     revision: row.revision, createdAt: row.created_at, updatedAt: row.updated_at,
   } }
-  async list(): Promise<unknown[]> {
-    const rows = await this.db.query('SELECT * FROM pf2_session_preparation ORDER BY updated_at DESC') as PrepRow[]
+  private table(value: string): JdrTableId { if (!isJdrTableId(value)) throw new BadRequestException('Table de JDR inconnue.'); return value }
+  async list(tableId: string = LEGACY_JDR_TABLE_ID): Promise<unknown[]> {
+    const rows = await this.db.query('SELECT * FROM pf2_session_preparation WHERE jdr_table_id=? ORDER BY updated_at DESC',[this.table(tableId)]) as PrepRow[]
     return rows.map(row => this.dto(row))
   }
-  async get(id: string): Promise<Record<string, unknown>> {
-    const rows = await this.db.query('SELECT * FROM pf2_session_preparation WHERE id=?', [id]) as PrepRow[]
+  async get(id: string, tableId: string = LEGACY_JDR_TABLE_ID): Promise<Record<string, unknown>> {
+    const rows = await this.db.query('SELECT * FROM pf2_session_preparation WHERE id=? AND jdr_table_id=?', [id,this.table(tableId)]) as PrepRow[]
     if (!rows.length) throw new NotFoundException('Préparation introuvable.')
     return this.dto(rows[0])
   }
@@ -82,47 +84,51 @@ export class SessionPreparationService {
   private async validateAssets(body: PrepBody): Promise<void> {
     for (const block of body.stages.flatMap(stage => stage.blocks)) if (block.assetId) await this.getAsset(block.assetId, block.kind)
   }
-  async sessions(): Promise<unknown[]> {
+  async sessions(tableId: string = LEGACY_JDR_TABLE_ID): Promise<unknown[]> {
     const rows = await this.db.query(`SELECT s.id, s.session_number, s.title, c.channel_id, c.guild_id, c.ended_at
       FROM pf2_session s LEFT JOIN pf2_session_discord_context c ON c.session_id=s.id
-      ORDER BY s.session_number DESC LIMIT 80`) as Array<{ id: string; session_number: number; title: string; channel_id: string | null; guild_id: string | null; ended_at: string | null }>
+      WHERE s.jdr_table_id=? ORDER BY s.session_number DESC LIMIT 80`,[this.table(tableId)]) as Array<{ id: string; session_number: number; title: string; channel_id: string | null; guild_id: string | null; ended_at: string | null }>
     return rows.map(row => ({ id: row.id, number: row.session_number, title: row.title, channelName: row.channel_id ? (() => { const ch = this.discord.requestClient()?.channels.cache.get(row.channel_id); return ch && 'name' in ch ? ch.name : null })() : null, channelId: row.channel_id, guildId: row.guild_id, ended: Boolean(row.ended_at) }))
   }
-  private async validateSession(id: string | null): Promise<void> {
+  private async validateSession(id: string | null, tableId: JdrTableId): Promise<void> {
     if (!id) return
-    const rows = await this.db.query('SELECT 1 FROM pf2_session WHERE id=?', [id]) as unknown[]
+    const rows = await this.db.query('SELECT 1 FROM pf2_session WHERE id=? AND jdr_table_id=?', [id,tableId]) as unknown[]
     if (!rows.length) throw new BadRequestException('La séance sélectionnée est introuvable.')
   }
-  async create(input: Record<string, unknown>): Promise<unknown> {
+  async create(input: Record<string, unknown>, table: string = LEGACY_JDR_TABLE_ID): Promise<unknown> {
+    const tableId=this.table(table)
     const id = randomUUID()
     const title = this.trim(input?.title, 'Titre de la préparation', 220, true)
     const campaignId = this.optionalId(input?.campaignId, 'Campagne')
     const scenarioId = this.optionalId(input?.scenarioId, 'Scénario')
     const sessionId = this.optionalId(input?.sessionId, 'Séance')
-    await this.validateSession(sessionId)
+    await this.validateSession(sessionId,tableId)
     const body = this.body(input?.body ?? { stages: [], summary: '' })
+    if(tableId==='season-of-ghosts' && (campaignId!=='season-of-ghosts' || scenarioId || body.stages.some(stage=>stage.blocks.some(block=>block.assetId || block.npcId || block.counter?.broadcast)))) throw new BadRequestException('Préparation Fantômes : campagne et blocs locaux uniquement.')
     await this.validateAssets(body)
-    await this.db.query('INSERT INTO pf2_session_preparation(id,title,campaign_id,scenario_id,session_id,body_json) VALUES (?,?,?,?,?,?)', [id, title, campaignId, scenarioId, sessionId, JSON.stringify(body)])
-    return this.get(id)
+    await this.db.query('INSERT INTO pf2_session_preparation(id,title,campaign_id,scenario_id,session_id,body_json,jdr_table_id) VALUES (?,?,?,?,?,?,?)', [id, title, campaignId, scenarioId, sessionId, JSON.stringify(body),tableId])
+    return this.get(id,tableId)
   }
-  async update(id: string, input: Record<string, unknown>): Promise<unknown> {
-    const current = await this.get(id)
+  async update(id: string, input: Record<string, unknown>, table: string = LEGACY_JDR_TABLE_ID): Promise<unknown> {
+    const tableId=this.table(table)
+    const current = await this.get(id,tableId)
     const revision = Number(input?.revision)
     if (!Number.isInteger(revision) || revision !== current.revision) throw new ConflictException('Cette préparation a été modifiée ailleurs. Recharge la page avant de sauvegarder.')
     const title = this.trim(input.title, 'Titre', 220, true)
     const campaignId = this.optionalId(input.campaignId, 'Campagne')
     const scenarioId = this.optionalId(input.scenarioId, 'Scénario')
     const sessionId = this.optionalId(input.sessionId, 'Séance')
-    await this.validateSession(sessionId)
+    await this.validateSession(sessionId,tableId)
     const body = this.body(input.body)
+    if(tableId==='season-of-ghosts' && (campaignId!=='season-of-ghosts' || scenarioId || body.stages.some(stage=>stage.blocks.some(block=>block.assetId || block.npcId || block.counter?.broadcast)))) throw new BadRequestException('Préparation Fantômes : campagne et blocs locaux uniquement.')
     await this.validateAssets(body)
     await this.db.transaction(async manager => {
-      const rows = await manager.query('SELECT revision FROM pf2_session_preparation WHERE id=?', [id]) as Array<{ revision: number }>
+      const rows = await manager.query('SELECT revision FROM pf2_session_preparation WHERE id=? AND jdr_table_id=?', [id,tableId]) as Array<{ revision: number }>
       if (rows[0]?.revision !== revision) throw new ConflictException('Conflit de sauvegarde. Recharge la page.')
       await manager.query(`UPDATE pf2_session_preparation SET title=?,campaign_id=?,scenario_id=?,session_id=?,body_json=?,
-        revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?`, [title, campaignId, scenarioId, sessionId, JSON.stringify(body), id, revision])
+        revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=? AND jdr_table_id=?`, [title, campaignId, scenarioId, sessionId, JSON.stringify(body), id, revision,tableId])
     })
-    return this.get(id)
+    return this.get(id,tableId)
   }
   /**
    * Promote a temporary character to the global MJ PNJ directory.
@@ -134,7 +140,7 @@ export class SessionPreparationService {
     const expectedRevision = Number(input?.revision)
     if (!Number.isInteger(expectedRevision)) throw new BadRequestException('Révision de préparation manquante.')
     const outcome = await this.db.transaction(async manager => {
-      const rows = await manager.query('SELECT * FROM pf2_session_preparation WHERE id=?', [preparationId]) as PrepRow[]
+      const rows = await manager.query('SELECT * FROM pf2_session_preparation WHERE id=? AND jdr_table_id=?', [preparationId,LEGACY_JDR_TABLE_ID]) as PrepRow[]
       if (!rows.length) throw new NotFoundException('Préparation introuvable.')
       const row = rows[0]
       const body = this.body(JSON.parse(row.body_json) as unknown)
@@ -178,19 +184,19 @@ export class SessionPreparationService {
     return { ...outcome, preparation: await this.get(preparationId) }
   }
 
-  async remove(id: string): Promise<{ deleted: true }> {
-    await this.get(id)
-    await this.db.query('DELETE FROM pf2_session_preparation WHERE id=?', [id])
+  async remove(id: string, tableId: string = LEGACY_JDR_TABLE_ID): Promise<{ deleted: true }> {
+    await this.get(id,tableId)
+    await this.db.query('DELETE FROM pf2_session_preparation WHERE id=? AND jdr_table_id=?', [id,this.table(tableId)])
     return { deleted: true }
   }
   private async channelFor(sessionId: string | null): Promise<ContextRow> {
     if (sessionId) {
-      const rows = await this.db.query('SELECT * FROM pf2_session_discord_context WHERE session_id=?', [sessionId]) as ContextRow[]
+      const rows = await this.db.query('SELECT c.* FROM pf2_session_discord_context c JOIN pf2_session s ON s.id=c.session_id WHERE c.session_id=? AND s.jdr_table_id=?', [sessionId,LEGACY_JDR_TABLE_ID]) as ContextRow[]
       if (!rows.length) throw new BadRequestException('Cette séance n’a pas de salon Discord mémorisé par /debut-seance.')
       if (rows[0].ended_at) throw new BadRequestException('Cette séance est terminée. Sélectionne la séance active pour partager.')
       return rows[0]
     }
-    const active = await this.db.query('SELECT * FROM pf2_session_discord_context WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 2') as ContextRow[]
+    const active = await this.db.query('SELECT c.* FROM pf2_session_discord_context c JOIN pf2_session s ON s.id=c.session_id WHERE c.ended_at IS NULL AND s.jdr_table_id=? ORDER BY c.started_at DESC LIMIT 2',[LEGACY_JDR_TABLE_ID]) as ContextRow[]
     if (active.length !== 1) throw new BadRequestException('Associe cette préparation à une séance Discord active (aucune ou plusieurs séances possibles).')
     return active[0]
   }
