@@ -19,6 +19,27 @@ describe('Choix libre catalogue', () => {
     const result=choiceCatalogue([{id:'a',kind:'adventure',playableComponents:[{id:'m',title:'Module'}],parts:[{id:'a-main',kind:'aventure_autonome'}]}],[])
     expect(result.modules.map(m=>m.key)).toEqual([choiceModuleKey('a','m')])
   })
+  it('exposes existing Ghosts templates without quests or Foundry and copies only a matching table preparation',async()=>{
+    const key=choiceModuleKey('season-of-ghosts-volume-1','chapter')
+    const body={summary:'MJ',stages:[{id:'s',title:'Avant de jouer',blocks:[{id:'r',kind:'texte',title:'Récapitulatif',text:'Contexte'}]}]}
+    const checklist={source:'done',template:'done',entities:'partial',foundry:'todo',review:'done'}
+    const query=jest.fn(async(sql:string,args?:unknown[])=>{
+      if(sql.includes('FROM pf2_choice_module'))return [{moduleKey:key,checklist:JSON.stringify(checklist),progress:'todo'}]
+      if(sql.includes('FROM pf2_choice_template'))return [{moduleKey:key}]
+      if(sql.includes('FROM pf2_session_preparation'))return args?.[1]==='season-of-ghosts'?[{bodyJson:JSON.stringify(body)}]:[]
+      return []
+    })
+    const service=new Pf2ChoiceLibreService({query} as never,{} as never)
+    jest.spyOn(service,'catalogue').mockResolvedValue(choiceCatalogue([{id:'season-of-ghosts',kind:'campaign',parts:[{id:'season-of-ghosts-volume-1',kind:'volume_aventure',playableComponents:[{id:'chapter'}]}]},{id:'legacy'}],[]))
+    const result=await service.ghostsModules()
+    expect(result).toMatchObject({campaigns:[{id:'season-of-ghosts'}],quests:[],characters:[],modules:[{key,hasTemplate:true,checklist:{foundry:'na'}}]})
+    expect(result.modules).toHaveLength(1)
+    await expect(service.saveTemplate({moduleKey:key,preparationId:'ghost-prep'})).resolves.toEqual({ok:true})
+    expect(query.mock.calls.some(([sql,args])=>sql.includes('FROM pf2_session_preparation')&&args?.[1]==='season-of-ghosts')).toBe(true)
+    await expect(service.saveModule({moduleKey:key,checklist,progress:'todo'})).resolves.toEqual({ok:true})
+    const write=query.mock.calls.find(([sql])=>sql.startsWith('INSERT INTO pf2_choice_module'))
+    expect(JSON.parse(write![1]![1] as string).foundry).toBe('na')
+  })
   it('saves a standalone template without creating a session', async () => {
     const query=jest.fn().mockResolvedValue([])
     const service=new Pf2ChoiceLibreService({query} as never, {} as never)

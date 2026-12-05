@@ -1,3 +1,4 @@
+import { GHOSTS, SOCIETY, tableForModule, tableForWork, type JdrTable } from './jdrScope'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import SessionPreparations from './SessionPreparations'
@@ -42,7 +43,7 @@ function ModuleEditor({module, save}:{module:Module;save:(m:Module)=>Promise<voi
   const partial=Object.values(draft.checklist).filter(v=>v==='partial').length
   return <div className="choice-module">
     <h4>{module.title} · {count}/5 vérifiés{partial>0?` · ${partial} en préparation`:''}</h4>
-    {Object.entries(checkLabels).map(([id,label])=><label key={id}>{label}<select value={draft.checklist[id as Check]} onChange={e=>setDraft(d=>({...d,checklist:{...d.checklist,[id]:e.target.value as CheckState}}))}><option value="todo">À faire</option><option value="partial">Partiellement prêt</option><option value="done">Prêt</option><option value="na">Non applicable</option></select></label>)}
+    {Object.entries(checkLabels).map(([id,label])=><label key={id}>{label}<select disabled={id==='foundry'&&tableForModule(module)===GHOSTS} value={draft.checklist[id as Check]} onChange={e=>setDraft(d=>({...d,checklist:{...d.checklist,[id]:e.target.value as CheckState}}))}><option value="todo">À faire</option><option value="partial">Partiellement prêt</option><option value="done">Prêt</option><option value="na">Non applicable</option></select></label>)}
     <label>Progression <select value={draft.progress} onChange={e=>setDraft(d=>({...d,progress:e.target.value as Progress}))}><option value="todo">Non joué</option><option value="started">Commencé</option><option value="done">Joué</option></select></label>
     <label>Reste à faire<textarea rows={5} maxLength={12000} value={draft.remainingTasks ?? ''} placeholder="Portraits, vérifications Foundry, ajustements MJ…" onChange={e=>setDraft(d=>({...d,remainingTasks:e.target.value}))}/></label>
     {error && <p role="alert">{error}</p>}
@@ -54,12 +55,12 @@ function QuestCard({quest,data,activeWorks,showVotes,save,openTemplate}:{quest:Q
   const [editing,setEditing]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-    const next=data.modules.find(m=>m.key===quest.moduleKey)
-  const options=data.modules.filter(m=>draft.campaignId&&moduleInWork(m,draft.campaignId)).sort((a,b)=>(a.campaignOrder[draft.campaignId]??a.order)-(b.campaignOrder[draft.campaignId]??b.order)||a.title.localeCompare(b.title,'fr'))
+    const next=data.modules.find(m=>m.key===quest.moduleKey&&tableForModule(m)===SOCIETY)
+  const options=data.modules.filter(m=>tableForModule(m)===SOCIETY&&draft.campaignId&&moduleInWork(m,draft.campaignId)).sort((a,b)=>(a.campaignOrder[draft.campaignId]??a.order)-(b.campaignOrder[draft.campaignId]??b.order)||a.title.localeCompare(b.title,'fr'))
   const status=questPreparationLabel(quest,next)
   const characterNames=quest.characterIds.map(id=>data.characters.find(c=>c.id===id)?.title || 'PJ à vérifier')
   const dependency=data.quests.find(q=>q.id===quest.dependsOnQuestId)
-  const questWorks=sortedWorks([...activeWorks,...data.campaigns.filter(c=>c.id===draft.campaignId)])
+  const questWorks=sortedWorks([...activeWorks,...data.campaigns.filter(c=>c.id===draft.campaignId)]).filter(w=>tableForWork(w.id)===SOCIETY)
   return <article className="choice-quest">
     <div className="choice-head"><div><a href={quest.url} target="_blank" rel="noreferrer">{quest.title}</a><div className="choice-meta">{data.campaigns.find(c=>c.id===quest.campaignId)?.title || 'Aucune campagne'}{next?' · '+moduleDisplayTitle(next,questWorks,quest.campaignId):quest.moduleKey?' · Module à vérifier':''}</div></div><div className="choice-badges"><span className="choice-status">{natureLabels[quest.nature]}</span>{quest.personal&&<span className="choice-status choice-personal">Personnelle · {characterNames.join(', ')||'PJ à préciser'}</span>}{questBlocked(quest)&&<span className="choice-status choice-blocked">Bloquée{quest.nature==='dependent'?' par la quête principale':''}</span>}<span className={'choice-status '+(questPlayable(quest,next)?'choice-ok':'')}>{status}</span></div></div>
     {quest.nature==='dependent'&&<p className="choice-meta">Dépend de : {dependency ? <a href={dependency.url} target="_blank" rel="noreferrer">{dependency.title}</a> : quest.dependencyTitle || 'Quête à vérifier'}{quest.dependencyCompleted?' (terminée)':''}. Pas de séance indépendante.</p>}
@@ -72,7 +73,7 @@ function QuestCard({quest,data,activeWorks,showVotes,save,openTemplate}:{quest:Q
       {draft.nature==='dependent'?<label>Quête principale<select value={draft.dependsOnQuestId} onChange={e=>setDraft(v=>({...v,dependsOnQuestId:e.target.value}))}><option value="">Choisir la quête</option>{draft.dependsOnQuestId&&!data.quests.some(q=>q.id===draft.dependsOnQuestId)&&<option value={draft.dependsOnQuestId}>{draft.dependencyTitle||'Quête historique'}</option>}{data.quests.filter(q=>q.id!==quest.id&&q.nature!=='dependent').map(q=><option key={q.id} value={q.id}>{q.title}</option>)}</select></label>:<label><span>Bloquée narrativement</span><input type="checkbox" checked={draft.blocked} onChange={e=>setDraft(v=>({...v,blocked:e.target.checked}))}/></label>}<label>Campagne / scénario<select value={draft.campaignId} onChange={e=>setDraft(v=>({...v,campaignId:e.target.value,moduleKey:''}))}><option value="">Aucun</option>{questWorks.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label>{draft.nature!=='dependent'&&<label>Prochain module<select value={draft.moduleKey} onChange={e=>setDraft(v=>({...v,moduleKey:e.target.value}))}><option value="">Aucun / à choisir</option>{draft.moduleKey&&!options.some(m=>m.key===draft.moduleKey)&&<option value={draft.moduleKey}>Lien historique à vérifier</option>}{options.map(m=><option key={m.key} value={m.key}>{moduleDisplayTitle(m,questWorks,draft.campaignId)}</option>)}</select></label>}<label>Note MJ<textarea value={draft.note} onChange={e=>setDraft(v=>({...v,note:e.target.value}))}/></label>{error&&<p role="alert">{error}</p>}<button disabled={busy||(draft.personal&&!draft.characterIds.length)||(draft.nature==='dependent'&&!draft.dependsOnQuestId)} onClick={async()=>{setBusy(true);setError('');try{await save(draft);setEditing(false)}catch(e){setError(String(e))}finally{setBusy(false)}}}>Enregistrer</button></div>}
   </article>
 }
-type WorkspaceProps = {campaigns:Option[];scenarios:Option[];activeWorks?:Option[]}
+type WorkspaceProps = {campaigns:Option[];scenarios:Option[];activeWorks?:Option[];table?:JdrTable}
 function ChoiceLibre(props:WorkspaceProps & {mode:'quests'|'modules';requestedModuleKey:string;openTemplate:(m:Module)=>void;closeTemplate:()=>void}) {
   const [data,setData]=useState<Snapshot|null>(null)
   const [error,setError]=useState('')
@@ -83,24 +84,25 @@ function ChoiceLibre(props:WorkspaceProps & {mode:'quests'|'modules';requestedMo
   const [loading,setLoading]=useState(false)
   const [campaignFilter,setCampaignFilter]=useState('')
   const [templateFilter,setTemplateFilter]=useState('all')
-  async function load() {setLoading(true);setError('');try{setData(await request<Snapshot>())}catch(e){setData(null);setError(String(e))}finally{setLoading(false)}}
+  async function load() {setLoading(true);setError('');try{setData(await request<Snapshot>(props.table===GHOSTS?'/ghosts-modules':''))}catch(e){setData(null);setError(String(e))}finally{setLoading(false)}}
   useEffect(()=>{void load()},[])
   const saveQuest=async(q:Quest)=>{await request('/quests/'+encodeURIComponent(q.id),{nature:q.nature,blocked:q.blocked,personal:q.personal,characterIds:q.characterIds,dependsOnQuestId:q.dependsOnQuestId,campaignId:q.campaignId,moduleKey:q.moduleKey,note:q.note});setData(await request<Snapshot>())}
-  const saveModule=async(m:Module)=>{await request('/modules',{moduleKey:m.key,checklist:m.checklist,progress:m.progress,remainingTasks:m.remainingTasks ?? ''});setData(d=>d?({...d,modules:d.modules.map(old=>old.key===m.key?{...old,checklist:m.checklist,progress:m.progress,remainingTasks:m.remainingTasks ?? '',ready:Object.values(m.checklist).every(v=>v==='done'||v==='na')}:old)}):d)}
+  const saveModule=async(m:Module)=>{if(tableForModule(m)===GHOSTS)m={...m,checklist:{...m.checklist,foundry:'na'}};await request('/modules',{moduleKey:m.key,checklist:m.checklist,progress:m.progress,remainingTasks:m.remainingTasks ?? ''});setData(d=>d?({...d,modules:d.modules.map(old=>old.key===m.key?{...old,checklist:m.checklist,progress:m.progress,remainingTasks:m.remainingTasks ?? '',ready:Object.values(m.checklist).every(v=>v==='done'||v==='na')}:old)}):d)}
   if (!data) return <section className="choice-panel"><h2>Journal de quêtes · Choix libre</h2>{error&&<p role="alert">{error}</p>}<button disabled={loading} onClick={()=>void load()}>{loading?'Chargement…':'Réessayer'}</button></section>
-  const moduleByKey=new Map(data.modules.map(m=>[m.key,m]))
+  const moduleByKey=new Map(data.modules.filter(m=>tableForModule(m)===(props.table??SOCIETY)).map(m=>[m.key,m]))
   const qualifying=data.quests.filter(q=>(natureFilter==='all'||q.nature===natureFilter)&&(personalFilter==='all'||(personalFilter==='personal'?q.personal:!q.personal)))
   const counts=Object.fromEntries(Object.keys(filters).map(f=>[f,qualifying.filter(q=>matchesFilter(q,moduleByKey.get(q.moduleKey),f as Filter)).length]))
   const ready=data.quests.filter(q=>questPlayable(q,moduleByKey.get(q.moduleKey))).length
   const visible=qualifying.filter(q=>matchesFilter(q,moduleByKey.get(q.moduleKey),filter))
   const synced=data.quests.map(q=>q.syncedAt).sort().at(-1)
   const linkedCampaigns=new Set(data.quests.filter(q=>q.campaignId&&q.nature==='mission').map(q=>q.campaignId))
-  const activeWorks=sortedWorks(props.activeWorks ?? data.campaigns)
+  const table=props.table??SOCIETY
+  const activeWorks=sortedWorks(props.activeWorks ?? data.campaigns).filter(w=>tableForWork(w.id)===table)
   const selectedCampaign=activeWorks.some(c=>c.id===campaignFilter)?campaignFilter:activeWorks.find(c=>linkedCampaigns.has(c.id))?.id||activeWorks[0]?.id||''
-  const campaignModules=data.modules.filter(m=>moduleInWork(m,selectedCampaign)).sort((a,b)=>(a.campaignOrder[selectedCampaign]??a.order)-(b.campaignOrder[selectedCampaign]??b.order))
+  const campaignModules=data.modules.filter(m=>tableForModule(m)===table&&moduleInWork(m,selectedCampaign)).sort((a,b)=>(a.campaignOrder[selectedCampaign]??a.order)-(b.campaignOrder[selectedCampaign]??b.order))
   const listedModules=campaignModules.filter(m=>templateFilter==='all'||(templateFilter==='yes'?m.hasTemplate:!m.hasTemplate))
-  const templateModule=props.mode==='modules'?data.modules.find(m=>m.key===props.requestedModuleKey):undefined
-  const names=sortedWorks([...data.campaigns,...activeWorks])
+  const templateModule=props.mode==='modules'?data.modules.find(m=>m.key===props.requestedModuleKey&&tableForModule(m)===table):undefined
+  const names=sortedWorks([...data.campaigns,...activeWorks]).filter(w=>tableForWork(w.id)===table)
   if(templateModule)return <SessionPreparations key={templateModule.key} {...props} templateModule={{key:templateModule.key,title:moduleDisplayTitle(templateModule,activeWorks.some(w=>moduleInWork(templateModule,w.id))?activeWorks:names,selectedCampaign)}} templateChecklist={<ModuleEditor key={templateModule.key+JSON.stringify(templateModule.checklist)+templateModule.progress+templateModule.remainingTasks} module={templateModule} save={saveModule}/>} onBack={()=>{const owner=activeWorks.find(w=>moduleInWork(templateModule,w.id));if(owner)setCampaignFilter(owner.id);props.closeTemplate();void load()}}/>
   if(props.mode==='modules'&&props.requestedModuleKey)return <section className="choice-panel"><p>Module introuvable.</p><button onClick={props.closeTemplate}>Retour aux modèles</button></section>
   if(props.mode==='modules')return <section className="choice-panel"><h2>Préparation permanente des modules</h2><div className="choice-toolbar"><label>Campagne / scénario<select value={selectedCampaign} onChange={e=>{setCampaignFilter(e.target.value)}}><option value="">Choisir</option>{activeWorks.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><button disabled={loading} onClick={()=>void load()}>Actualiser</button></div>
@@ -114,9 +116,12 @@ export default function ChoiceLibreWorkspace(props:WorkspaceProps) {
   const location=useLocation()
   const navigate=useNavigate()
   const query=new URLSearchParams(location.search)
-  const tab=query.get('tab')==='templates'?'templates':location.search?'session':'choice'
-  const switchTab=(next:'choice'|'templates'|'session')=>navigate({pathname:location.pathname,search:next==='choice'?'':`?tab=${next}`})
-  const openTemplate=(m:Module)=>navigate({pathname:location.pathname,search:'?tab=templates&moduleKey='+encodeURIComponent(m.key)})
-  const closeTemplate=()=>navigate({pathname:location.pathname,search:'?tab=templates'},{replace:true})
-  return <><nav className="choice-tabs"><button className={tab==='choice'?'active':''} onClick={()=>switchTab('choice')}>Journal de quêtes · Choix libre</button><button className={tab==='templates'?'active':''} onClick={()=>switchTab('templates')}>Modèles de préparation</button><button className={tab==='session'?'active':''} onClick={()=>switchTab('session')}>Préparation des séances</button></nav><div hidden={tab==='session'}><ChoiceLibre {...props} mode={tab==='templates'?'modules':'quests'} requestedModuleKey={query.get('moduleKey')||''} openTemplate={openTemplate} closeTemplate={closeTemplate}/></div><div hidden={tab!=='session'}><SessionPreparations {...props}/></div></>
+  const table=props.table??SOCIETY
+  const ghosts=table===GHOSTS
+  const scope=ghosts?'table='+table+'&':''
+  const tab=query.get('tab')==='templates'?'templates':query.get('tab')==='session'||query.has('campaignId')||query.has('scenarioId')||query.has('preparationId')?'session':ghosts?'templates':query.get('tab')==='choice'?'choice':location.search&&!query.has('table')?'session':'choice'
+  const switchTab=(next:'choice'|'templates'|'session')=>navigate({pathname:location.pathname,search:next==='choice'?'':`?${scope}tab=${next}`})
+  const openTemplate=(m:Module)=>navigate({pathname:location.pathname,search:'?'+scope+'tab=templates&moduleKey='+encodeURIComponent(m.key)})
+  const closeTemplate=()=>navigate({pathname:location.pathname,search:'?'+scope+'tab=templates'},{replace:true})
+  return <><nav className="choice-tabs">{!ghosts&&<button className={tab==='choice'?'active':''} onClick={()=>switchTab('choice')}>Journal de quêtes · Choix libre</button>}<button className={tab==='templates'?'active':''} onClick={()=>switchTab('templates')}>Modèles de préparation</button><button className={tab==='session'?'active':''} onClick={()=>switchTab('session')}>Préparation des séances</button></nav>{tab!=='session'&&<ChoiceLibre {...props} mode={tab==='templates'?'modules':'quests'} requestedModuleKey={query.get('moduleKey')||''} openTemplate={openTemplate} closeTemplate={closeTemplate}/>}{tab==='session'&&<SessionPreparations {...props}/>}</>
 }

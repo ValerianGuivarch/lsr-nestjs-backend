@@ -1,3 +1,4 @@
+import { GHOSTS, SOCIETY, tableForWork, tableFromSearch, type JdrTable } from './jdrScope'
 import GhostsAdminPage from './GhostsAdminPage'
 import SessionPreparations from './ChoiceLibre'
 'use client'
@@ -1290,7 +1291,8 @@ type PlayableComponentsWork = { id: string; title: string; description: string |
 type JournalSessionLink = { scenarioId?: string; componentId?: string | null }
 type JournalSession = { sessionNumber?: number | string; content?: JournalSessionLink[] }
 
-function journalWorks(curation: Curation, componentSessions: Record<string, number[]> = {}) {
+function journalWorks(curation: Curation, componentSessions: Record<string, number[]> = {}, table: JdrTable = SOCIETY) {
+  const belongs = (unit: PlayableUnit) => tableForWork(unit.legacyEntryId) === table
   const statusRank: Record<LifecycleStatus, number> = { in_progress: 0, to_play: 1, played: 2, retained: 2, untracked: 4, later: 5, rejected: 6 }
   const componentProgressForUnit = (unit: PlayableUnit) => {
     const override = resolvePlayableOverride(curation, unit)
@@ -1321,7 +1323,7 @@ function journalWorks(curation: Curation, componentSessions: Record<string, numb
 
   const selectedCampaigns = containers
     .flatMap((container): PlayableComponentsWork[] => {
-      if (container.containerType !== 'campaign' || isContainerExcluded(container, curation)) return []
+      if (container.containerType !== 'campaign' || tableForWork(container.id)!==table || isContainerExcluded(container, curation)) return []
       const units = playablesUnder(container.id).filter((unit) => !isExcluded(unit, resolvePlayableOverride(curation, unit), curation))
       const selectedStatus = effectiveLifecycleStatus(resolveContainerOverride(curation, container))
       if (!journalLifecycleStatuses.has(selectedStatus)) return []
@@ -1335,7 +1337,7 @@ function journalWorks(curation: Curation, componentSessions: Record<string, numb
     const units = arc.entryIds
       .map((id) => playableMap.get(id))
       .filter((unit): unit is PlayableUnit => Boolean(unit))
-      .filter((unit) => !campaignCoveredUnitIds.has(unit.id) && !isExcluded(unit, resolvePlayableOverride(curation, unit), curation))
+      .filter((unit) => belongs(unit) && !campaignCoveredUnitIds.has(unit.id) && !isExcluded(unit, resolvePlayableOverride(curation, unit), curation))
     const status = statusForUnits(units)
     if (!units.length || !journalLifecycleStatuses.has(status)) return []
     return [{ id: `arc-${arc.id}`, title: arc.titleFr, description: arc.description ?? null, units, campaign: true, kind: 'arc', status }]
@@ -1345,18 +1347,18 @@ function journalWorks(curation: Curation, componentSessions: Record<string, numb
   const selectedStandalone = playableUnits
     .filter((unit) => {
       const override = resolvePlayableOverride(curation, unit)
-      return unit.playableType!=='bounty' && !coveredUnitIds.has(unit.id) && journalLifecycleStatuses.has(journalStatusForUnit(unit)) && !isExcluded(unit, override, curation)
+      return belongs(unit) && unit.playableType!=='bounty' && !coveredUnitIds.has(unit.id) && journalLifecycleStatuses.has(journalStatusForUnit(unit)) && !isExcluded(unit, override, curation)
     })
   const works: PlayableComponentsWork[] = [...selectedCampaigns, ...selectedArcs, ...selectedStandalone.map((unit) => ({ id: unit.id, title: titleOf(unit), description: unit.synopsis, units: [unit], campaign: isStandaloneCampaign(unit), kind: 'scenario' as const, status: journalStatusForUnit(unit) }))].sort((a, b) => statusRank[a.status] - statusRank[b.status] || a.title.localeCompare(b.title, 'fr'))
   return { works, statusRank, componentProgressForUnit, journalStatusForUnit }
 }
 
-function useJournalSessions() {
+function useJournalSessions(table:JdrTable=SOCIETY) {
   const [scenarioSessions, setScenarioSessions] = useState<Record<string, number[]>>({})
   const [componentSessions, setComponentSessions] = useState<Record<string, number[]>>({})
   useEffect(() => {
     let cancelled = false
-    void fetch('/apil7r/pf2-mj/wiki/sessions', { cache: 'no-store' })
+    void fetch('/apil7r/pf2-mj/wiki/sessions'+(table===GHOSTS?'?table='+table:''), { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('Séances indisponibles.')
         return response.json() as Promise<{ sessions?: JournalSession[] }>
@@ -1387,31 +1389,31 @@ function useJournalSessions() {
         if (!cancelled) { setScenarioSessions({}); setComponentSessions({}) }
       })
     return () => { cancelled = true }
-  }, [])
+  }, [table])
   return { scenarioSessions, componentSessions }
 }
 
-function useModuleStates() {
+function useModuleStates(table?:JdrTable) {
   const [moduleStates,setModuleStates] = useState<ModuleState[]|null>(null)
-  useEffect(()=>{let cancelled=false;fetch('/apil7r/pf2-mj/choice-libre',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()}).then(data=>{if(!cancelled)setModuleStates(Array.isArray(data.modules)?data.modules:[])}).catch(()=>{if(!cancelled)setModuleStates(null)});return()=>{cancelled=true}},[])
+  useEffect(()=>{let cancelled=false;fetch('/apil7r/pf2-mj/choice-libre'+(table===GHOSTS?'/ghosts-modules':''),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()}).then(data=>{if(!cancelled)setModuleStates(Array.isArray(data.modules)?data.modules:[])}).catch(()=>{if(!cancelled)setModuleStates(null)});return()=>{cancelled=true}},[table])
   return moduleStates
 }
 
-function JournalView({ curation, onUpdate, onImported, sessionHistory }: { curation: Curation; onUpdate: (id: string, field: string, value: unknown) => void; onImported: () => Promise<void>; sessionHistory: ReturnType<typeof useJournalSessions> }) {
+function JournalView({ curation, onUpdate, onImported, sessionHistory, table = SOCIETY }: { curation: Curation; onUpdate: (id: string, field: string, value: unknown) => void; onImported: () => Promise<void>; sessionHistory: ReturnType<typeof useJournalSessions>; table?: JdrTable }) {
   const [message, setMessage] = useState('')
   const [importing, setImporting] = useState<string | null>(null)
   const [expandedWorkIds, setExpandedWorkIds] = useState<Set<string>>(() => new Set())
   const [expandedScenarioIds, setExpandedScenarioIds] = useState<Set<string>>(() => new Set())
   const [expandedComponentKey, setExpandedComponentKey] = useState<string | null>(null)
   const { scenarioSessions, componentSessions } = sessionHistory
-  const moduleStates = useModuleStates()
+  const moduleStates = useModuleStates(table)
   const [currentOnly, setCurrentOnly] = useState(false)
   const [showCompleted, setShowCompleted] = useState(false)
   const isVisibleStatus = (status: LifecycleStatus) => isJournalStatusVisible(status,currentOnly,showCompleted)
   const {resources:adaptations}=useCatalogueAdaptations()
-  const integratedAdaptations=adaptations.flatMap(r=>{const override=adaptationOverride(curation,r);const status=effectiveLifecycleStatus(override,Boolean(override.excluded));return journalLifecycleStatuses.has(status)?[{resource:r,status,override}]:[]})
+  const integratedAdaptations=(table===GHOSTS?[]:adaptations).flatMap(r=>{const override=adaptationOverride(curation,r);const status=effectiveLifecycleStatus(override,Boolean(override.excluded));return journalLifecycleStatuses.has(status)?[{resource:r,status,override}]:[]})
 
-  const { works, statusRank, componentProgressForUnit, journalStatusForUnit } = journalWorks(curation, componentSessions)
+  const { works, statusRank, componentProgressForUnit, journalStatusForUnit } = journalWorks(curation, componentSessions, table)
   const moduleByKey = new Map((moduleStates??[]).map(m=>[m.key,m]))
   const modulePlayed = (m:ModuleState) => { const unit=playableMap.get(m.scenarioId); return Boolean(unit && (journalStatusForUnit(unit)==='played' || resolvePlayableOverride(curation,unit).playableComponentStatus?.[m.componentId]==='played' || componentSessions[m.scenarioId+':'+m.componentId]?.length)) }
   const visibleWorks = works.filter(work => isVisibleStatus(work.status))
@@ -1587,7 +1589,7 @@ function JournalView({ curation, onUpdate, onImported, sessionHistory }: { curat
       const showStandaloneHeading = !work.campaign && (workIndex === 0 || displayWorks[workIndex - 1]?.campaign)
       return <Fragment key={work.id}>{showCampaignHeading && <div className="journal-group-heading"><small>JOURNAL</small><h3>Campagnes</h3><p>Campagnes longues, mini-campagnes et campagnes transverses.</p></div>}{showStandaloneHeading && <div className="journal-group-heading journal-standalone-heading"><small>JOURNAL</small><h3>Scénarios individuels</h3><p>Scénarios actifs qui n’appartiennent pas encore à une campagne du Journal.</p></div>}<section className={`component-work${!expanded ? ' is-collapsed' : ''}`}>
         <header>
-          <div><small>{work.kind === 'arc' ? (arcs.find(arc => arc.id === work.id.slice(4))?.kind === 'homebrew' ? 'CAMPAGNE MAISON' : 'CAMPAGNE TRANSVERSE') : work.campaign ? 'CAMPAGNE' : 'SCÉNARIO'} · {lifecycleLabels[work.status]}</small><h3><Link className="journal-detail-link" to={detailHref}>{work.title}</Link></h3><Link className="journal-detail-link" to={`${viewPaths.sessionPrep}?${work.kind === 'scenario' && !work.campaign ? 'scenarioId' : 'campaignId'}=${encodeURIComponent(work.kind==='arc'?work.id.slice(4):work.id)}`}>✎ Préparer une séance</Link>{expanded && work.description && <p>{work.description}</p>}{work.kind === 'arc' && expanded && arcs.find(arc => arc.id === work.id.slice(4))?.kind !== 'homebrew' && <p><em>Arc narratif PFS : les scénarios peuvent appartenir à plusieurs saisons.</em></p>}{workSessions.length > 0 && <span className="journal-session-badge">{sessionLabel(workSessions)}</span>}</div>
+          <div><small>{work.kind === 'arc' ? (arcs.find(arc => arc.id === work.id.slice(4))?.kind === 'homebrew' ? 'CAMPAGNE MAISON' : 'CAMPAGNE TRANSVERSE') : work.campaign ? 'CAMPAGNE' : 'SCÉNARIO'} · {lifecycleLabels[work.status]}</small><h3><Link className="journal-detail-link" to={detailHref}>{work.title}</Link></h3><Link className="journal-detail-link" to={`${viewPaths.sessionPrep}?table=${table}&${work.kind === 'scenario' && !work.campaign ? 'scenarioId' : 'campaignId'}=${encodeURIComponent(work.kind==='arc'?work.id.slice(4):work.id)}`}>✎ Préparer une séance</Link>{expanded && work.description && <p>{work.description}</p>}{work.kind === 'arc' && expanded && arcs.find(arc => arc.id === work.id.slice(4))?.kind !== 'homebrew' && <p><em>Arc narratif PFS : les scénarios peuvent appartenir à plusieurs saisons.</em></p>}{workSessions.length > 0 && <span className="journal-session-badge">{sessionLabel(workSessions)}</span>}</div>
           <div className="component-work-actions">
             <button className="component-toggle" onClick={() => toggleWork(work.id)} aria-expanded={expanded}>{expanded ? 'Réduire' : work.kind !== 'scenario' ? `Développer · ${work.units.length} scénario${work.units.length > 1 ? 's' : ''}` : 'Développer'}</button>
             {chatgptUrl && <a className="component-prompt component-chatgpt" href={chatgptUrl} target="_blank" rel="noreferrer">ChatGPT ↗</a>}
@@ -1649,7 +1651,7 @@ function JournalView({ curation, onUpdate, onImported, sessionHistory }: { curat
 }
 
 function moduleTemplateHref(scenarioId: string, componentId: string) {
-  return `${viewPaths.sessionPrep}?tab=templates&moduleKey=${encodeURIComponent(JSON.stringify([scenarioId, componentId]))}`
+  return `${viewPaths.sessionPrep}?table=${tableForWork(scenarioId)}&tab=templates&moduleKey=${encodeURIComponent(JSON.stringify([scenarioId, componentId]))}`
 }
 
 function PlayableComponentsSection({ components, ownerId, playedStatus }: { components: PlayableComponent[]; ownerId?: string; playedStatus?: Record<string,string> }) {
@@ -1792,7 +1794,11 @@ function Settings({ places, onOperation }: { places: string[]; onOperation: (ope
 export function Pf2MjApp() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [jdrTable,setJdrTable]=useState<'pathfinder-society'|'season-of-ghosts'>('pathfinder-society')
+  const [selectedTable,setSelectedTable]=useState<JdrTable>(SOCIETY)
+  const linkedTable=tableFromSearch(location.search)
+  const jdrTable=linkedTable??selectedTable
+  useEffect(()=>{if(linkedTable)setSelectedTable(linkedTable)},[linkedTable])
+  const setJdrTable=(table:JdrTable)=>{setSelectedTable(table);navigate({pathname:location.pathname,search:'?table='+table})}
   const route = useMemo(() => resolvePf2Route(location.pathname), [location.pathname])
   const [scan, setScan] = useState<ScanReport | null>(null)
   const [scanStatus, setScanStatus] = useState('idle')
@@ -1826,11 +1832,11 @@ export function Pf2MjApp() {
   const excludedContainerCount = useMemo(() => containers.filter((container) => explicitContainerExclusion(container, curation)).length, [curation, catalogueRevision])
   const explicitExcludedPlayableCount = useMemo(() => playableUnits.filter((unit) => explicitPlayableExclusion(unit, curation)).length, [curation, catalogueRevision])
   const placeOptions = useMemo(() => unique([...allPlaces, ...(curation.customPlaces ?? [])]), [curation, catalogueRevision])
-  const sessionHistory = useJournalSessions()
+  const sessionHistory = useJournalSessions(jdrTable)
   const { resources: activeResourceCandidates } = useCatalogueAdaptations()
   const activeWorks = [
-    ...journalWorks(curation, sessionHistory.componentSessions).works.filter(work => isJournalStatusVisible(work.status, false, false)).map(work => ({ id: work.kind === 'arc' ? work.id.slice(4) : work.id, title: work.title })),
-    ...activeResourceCandidates.filter(resource => {
+    ...journalWorks(curation, sessionHistory.componentSessions,jdrTable).works.filter(work => isJournalStatusVisible(work.status, false, false)).map(work => ({ id: work.kind === 'arc' ? work.id.slice(4) : work.id, title: work.title })),
+    ...(jdrTable===GHOSTS?[]:activeResourceCandidates).filter(resource => {
       const override = adaptationOverride(curation, resource)
       return isJournalStatusVisible(effectiveLifecycleStatus(override, Boolean(override.excluded)), false, false)
     }).map(resource => ({ id: adaptationId(resource), title: resource.title })),
@@ -1838,7 +1844,7 @@ export function Pf2MjApp() {
   const preparationScope = active.filter((unit) => isPreparationScope(unit, curation))
   const missingTranslations = preparationScope.filter((unit) => availabilityOf(unit).coverage === 'complete' && availabilityOf(unit).mode === 'en').length
   const documentCount = currentDocuments().length
-  const journalCampaignCount = containers.filter((container) => container.containerType === 'campaign' && !isContainerExcluded(container, curation) && journalLifecycleStatuses.has(effectiveLifecycleStatus(resolveContainerOverride(curation, container)))).length
+  const journalCampaignCount = journalWorks(curation,sessionHistory.componentSessions,jdrTable).works.length
 
   const update = async (id: string, field: string, value: unknown) => {
     setError('')
@@ -1935,7 +1941,7 @@ export function Pf2MjApp() {
 
   const nav: Array<[View, string, string, number | string]> = [
     ['sessionPrep', '✎', 'Préparation séance', ''],
-    ['journal', '☑', 'Campagnes et scénarios', journalCampaignCount + active.filter((unit) => journalLifecycleStatuses.has(effectiveLifecycleStatus(resolvePlayableOverride(curation, unit)))).length],
+    ['journal', '☑', 'Campagnes et scénarios', journalCampaignCount],
 
     ['players', '♟', 'Personnages joueurs', ''],
     ['lore', '✧', 'Histoire', ''],
@@ -1975,7 +1981,7 @@ export function Pf2MjApp() {
         {route.kind === 'resource' ? <ResourcesPage initialSelectedId={route.id} /> : null}
         {route.kind === 'player' ? <PlayerCharactersPage selectedNpcId={route.id} /> : null}
         {(route.kind === 'view' || route.kind === 'reference') && <>
-          {!isReferenceView && <><div className="page-title"><div><small>{jdrTable==='season-of-ghosts'&&['players','journal','sessionPrep'].includes(routedView)?'LA SAISON DES FANTÔMES · TABLE FERMÉE':'TABLE OUVERTE · GOLARION PERSISTANT'}</small><h1>{headings[routedView][0]}</h1><p>{headings[routedView][1]}</p></div>{!['journaux', 'resources', 'lore', 'players', 'sessionPrep'].includes(routedView) && <button className="refresh" onClick={refresh}>{scanStatus === 'scanning' ? '↻ Détection…' : scanStatus === 'done' ? '✓ Rapport prêt' : scanStatus === 'error' ? '! Réessayer' : '↻ Scanner PDF & ZIP'}</button>}</div>{error && <div className="notice"><strong>Attention</strong><p>{error}</p></div>}{scan && <ScanPanel report={scan} onClose={() => setScan(null)} onApply={applyScan} />}{!['excluded', 'settings', 'documents', 'resources', 'players', 'journal', 'sessionPrep', 'journaux', 'lore', 'prepare', 'maintenance'].includes(routedView) && <Stats active={active} />}{routedView === 'find' && <FinderView active={active} curation={curation} onOpen={openPlayable} onUpdate={update} resourceVersion={resourceRevision} />}{routedView === 'library' && <LibraryView curation={curation} onOpen={openContainer} onOpenPlayable={openPlayable} onUpdate={update} />}{routedView === 'resources' && <ResourcesPage />}{routedView === 'players' && (jdrTable==='season-of-ghosts'?<GhostsAdminPage key="ghost-players" view="players"/>:<PlayerCharactersPage />)}{routedView === 'sessionPrep' && jdrTable==='season-of-ghosts' && <GhostsAdminPage key="ghost-sessions" view="sessions"/>}{routedView === 'sessionPrep' && jdrTable==='pathfinder-society' && <SessionPreparations activeWorks={activeWorks} scenarios={active.filter(unit => unit.legacyEntryKind !== 'campaign').map(unit => ({ id: unit.id, title: titleOf(unit) }))} campaigns={[...containers.filter(container => container.containerType === 'campaign').map(container => ({ id: container.id, title: titleOf(container) })), ...active.filter(unit => isStandaloneCampaign(unit)).map(unit => ({ id: unit.id, title: titleOf(unit) })), ...arcs.map(arc=>({id:arc.id,title:arc.titleFr}))]} />}{routedView === 'journal' && jdrTable==='season-of-ghosts' && <GhostsAdminPage key="ghost-journal" view="journal"/>}{routedView === 'journal' && jdrTable==='pathfinder-society' && <JournalView curation={curation} onUpdate={update} onImported={reloadCatalogue} sessionHistory={sessionHistory} />}{routedView === 'lore' && <LorePage />}{routedView === 'prepare' && <PreparationView active={active} curation={curation} onOpen={openPlayable} onUpdate={update} resourceVersion={resourceRevision} />}{routedView === 'maintenance' && <MaintenanceView active={active} curation={curation} onOpen={openPlayable} onUpdate={update} resourceVersion={resourceRevision} />}{routedView === 'documents' && <DocumentsView resourceVersion={resourceRevision} />}{routedView === 'chronology' && <ChronologyView units={active} onOpen={openPlayable} />}{routedView === 'excluded' && <ExcludedView curation={curation} onOpenContainer={openContainer} onOpenPlayable={openPlayable} onUpdate={update} />}{routedView === 'settings' && <Settings places={placeOptions} onOperation={placeOperation} />}</>}
+          {!isReferenceView && <><div className="page-title"><div><small>{jdrTable==='season-of-ghosts'&&['players','journal','sessionPrep'].includes(routedView)?'LA SAISON DES FANTÔMES · TABLE FERMÉE':'TABLE OUVERTE · GOLARION PERSISTANT'}</small><h1>{headings[routedView][0]}</h1><p>{headings[routedView][1]}</p></div>{!['journaux', 'resources', 'lore', 'players', 'sessionPrep'].includes(routedView) && <button className="refresh" onClick={refresh}>{scanStatus === 'scanning' ? '↻ Détection…' : scanStatus === 'done' ? '✓ Rapport prêt' : scanStatus === 'error' ? '! Réessayer' : '↻ Scanner PDF & ZIP'}</button>}</div>{error && <div className="notice"><strong>Attention</strong><p>{error}</p></div>}{scan && <ScanPanel report={scan} onClose={() => setScan(null)} onApply={applyScan} />}{!['excluded', 'settings', 'documents', 'resources', 'players', 'journal', 'sessionPrep', 'journaux', 'lore', 'prepare', 'maintenance'].includes(routedView) && <Stats active={active} />}{routedView === 'find' && <FinderView active={active} curation={curation} onOpen={openPlayable} onUpdate={update} resourceVersion={resourceRevision} />}{routedView === 'library' && <LibraryView curation={curation} onOpen={openContainer} onOpenPlayable={openPlayable} onUpdate={update} />}{routedView === 'resources' && <ResourcesPage />}{routedView === 'players' && (jdrTable==='season-of-ghosts'?<GhostsAdminPage key="ghost-players" view="players"/>:<PlayerCharactersPage />)}{routedView === 'sessionPrep' && <SessionPreparations key={jdrTable} table={jdrTable} activeWorks={jdrTable===GHOSTS?[{id:GHOSTS,title:'La Saison des Fantômes'}]:activeWorks} scenarios={active.filter(unit => (jdrTable===GHOSTS||unit.legacyEntryKind !== 'campaign') && tableForWork(unit.legacyEntryId)===jdrTable).map(unit => ({ id: unit.id, title: titleOf(unit) }))} campaigns={jdrTable===GHOSTS?[{id:GHOSTS,title:'La Saison des Fantômes'}]:[...containers.filter(container => container.containerType === 'campaign' && tableForWork(container.id)===SOCIETY).map(container => ({ id: container.id, title: titleOf(container) })), ...active.filter(unit=>isStandaloneCampaign(unit)&&tableForWork(unit.legacyEntryId)===SOCIETY).map(unit => ({ id: unit.id, title: titleOf(unit) })), ...arcs.map(arc=>({id:arc.id,title:arc.titleFr}))]} />}{routedView === 'sessionPrep' && jdrTable===GHOSTS && <GhostsAdminPage key="ghost-sessions" view="sessions"/>}{routedView === 'journal' && <JournalView key={jdrTable} table={jdrTable} curation={curation} onUpdate={update} onImported={reloadCatalogue} sessionHistory={sessionHistory} />}{routedView === 'journal' && jdrTable===GHOSTS && <GhostsAdminPage key="ghost-journal" view="journal"/>}{routedView === 'lore' && <LorePage />}{routedView === 'prepare' && <PreparationView active={active} curation={curation} onOpen={openPlayable} onUpdate={update} resourceVersion={resourceRevision} />}{routedView === 'maintenance' && <MaintenanceView active={active} curation={curation} onOpen={openPlayable} onUpdate={update} resourceVersion={resourceRevision} />}{routedView === 'documents' && <DocumentsView resourceVersion={resourceRevision} />}{routedView === 'chronology' && <ChronologyView units={active} onOpen={openPlayable} />}{routedView === 'excluded' && <ExcludedView curation={curation} onOpenContainer={openContainer} onOpenPlayable={openPlayable} onUpdate={update} />}{routedView === 'settings' && <Settings places={placeOptions} onOperation={placeOperation} />}</>}
           {isReferenceView && <nav className="catalogue-subnav reference-subnav"><Link to={viewPaths.pnj}>PNJ</Link><Link to={viewPaths.factions}>Factions</Link><Link to={viewPaths.lieux}>Lieux</Link><Link to={viewPaths.regions}>Régions</Link><Link to={viewPaths.evenements}>Événements</Link><NavLink to={viewPaths.prix}>Prix</NavLink><NavLink to={viewPaths.voyages}>Voyages</NavLink><NavLink to={viewPaths.regles}>Règles</NavLink></nav>}
           {routedView === 'prix' && <PricesPage />}
           {routedView === 'regles' && <RulesAidePage />}

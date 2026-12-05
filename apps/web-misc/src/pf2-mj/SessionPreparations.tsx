@@ -1,3 +1,4 @@
+import { GHOSTS, SOCIETY, tableForModule, type JdrTable } from './jdrScope'
 "use client";
 
 import { useEffect, useState, type ReactNode } from 'react'
@@ -59,7 +60,7 @@ function portraitUrl(value?: string): string {
 }
 
 type ModuleTemplate = { key:string; scenarioId?:string; title:string; group:string; campaignIds:string[]; hasTemplate:boolean; body:Preparation['body'] | null }
-function ModuleTemplatePicker({draft,dirty,onImport,campaigns}:{draft:Preparation;dirty:boolean;onImport:(stages:Stage[],summary:string)=>void;campaigns:Option[]}) {
+function ModuleTemplatePicker({draft,dirty,onImport,campaigns,table=SOCIETY}:{draft:Preparation;dirty:boolean;onImport:(stages:Stage[],summary:string)=>void;campaigns:Option[];table?:JdrTable}) {
   const [open,setOpen]=useState(false)
   const [templates,setTemplates]=useState<ModuleTemplate[]>([])
   const [selected,setSelected]=useState('')
@@ -74,7 +75,7 @@ function ModuleTemplatePicker({draft,dirty,onImport,campaigns}:{draft:Preparatio
   }
   async function load() {setBusy(true);setNotice('');try{setTemplates(await call())}catch(e){setNotice(String(e))}finally{setBusy(false)}}
   const campaignOptions=sortedWorks(campaigns)
-  const options=templates.filter(m=>campaignOptions.some(c=>moduleInWork(m,c.id))&&(!onlyTemplates||m.hasTemplate)&&(!campaignFilter||moduleInWork(m,campaignFilter)))
+  const options=templates.filter(m=>tableForModule(m)===table&&campaignOptions.some(c=>moduleInWork(m,c.id))&&(!onlyTemplates||m.hasTemplate)&&(!campaignFilter||moduleInWork(m,campaignFilter)))
   const item=options.find(m=>m.key===selected)
   function importTemplate() {
     if(!item?.body)return
@@ -92,7 +93,9 @@ function ModuleTemplatePicker({draft,dirty,onImport,campaigns}:{draft:Preparatio
   return <div className="session-prep-channel"><button type="button" onClick={()=>{setOpen(!open);if(!open)void load()}}>{open?'Fermer les modèles':'Importer / enregistrer un module jouable'}</button>{open&&<div className="session-prep-fields"><label><input type="checkbox" checked={onlyTemplates} onChange={e=>{setOnlyTemplates(e.target.checked);setSelected('')}}/> Uniquement les modèles existants</label><label>Campagne / scénario<select value={campaignFilter} onChange={e=>{setCampaignFilter(e.target.value);setSelected('')}}><option value="">Tous</option>{campaignOptions.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><label>Module<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choisir un module</option>{options.map(m=><option key={m.key} value={m.key}>{moduleDisplayTitle(m,campaignOptions,campaignFilter)}{m.hasTemplate?' ✓':''}</option>)}</select></label><button type="button" disabled={!item?.hasTemplate||busy} onClick={importTemplate}>Importer les étapes</button><button type="button" disabled={!item||dirty||busy} onClick={()=>void saveTemplate()}>Copier la préparation enregistrée comme modèle</button>{dirty&&<small>Enregistre ta séance avant de créer un modèle.</small>}{notice&&<small role="status">{notice}</small>}</div>}</div>
 }
 
-export default function SessionPreparations({ campaigns, scenarios, activeWorks, templateModule, templateChecklist, onBack }: { campaigns: Option[]; scenarios: Option[]; activeWorks?: Option[]; templateModule?: {key:string;title:string}; templateChecklist?: ReactNode; onBack?: () => void }) {
+export default function SessionPreparations({ campaigns, scenarios, activeWorks, templateModule, templateChecklist, onBack, table = SOCIETY }: { campaigns: Option[]; scenarios: Option[]; activeWorks?: Option[]; templateModule?: {key:string;title:string}; templateChecklist?: ReactNode; onBack?: () => void; table?: JdrTable }) {
+  const ghosts=table===GHOSTS
+  const scopedRequest=<T,>(path:string,init?:RequestInit)=>request<T>(path+(ghosts&&!path.startsWith('/assets')?'?table='+table:''),init)
   const location = useLocation()
   const [items, setItems] = useState<Preparation[]>([])
   const [draft, setDraft] = useState<Preparation | null>(null)
@@ -122,7 +125,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
   }, [dirty])
 
   const refresh = async () => {
-    const [list, sessionList] = await Promise.all([request<Preparation[]>(''), request<Session[]>('/sessions')])
+    const [list, sessionList] = await Promise.all([scopedRequest<Preparation[]>(''), scopedRequest<Session[]>('/sessions')])
     setItems(list); setSessions(sessionList)
     return list
   }
@@ -143,7 +146,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
     } }).catch(error => {
       setNotice(error.message)
     })
-    void request<Asset[]>('/assets').then(data => { if (Array.isArray(data)) setAssets(data) }).catch(() => undefined)
+    void scopedRequest<Asset[]>('/assets').then(data => { if (Array.isArray(data)) setAssets(data) }).catch(() => undefined)
     setAssetEdits({})
     fetch('/apil7r/pf2-mj/pnj-directory').then(r => r.ok ? r.json() : null)
       .then(data => setNpcs(Array.isArray(data?.items) ? data.items : []))
@@ -189,7 +192,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
     if (!campaignId || !campaignTitle) { setNotice('Associe la préparation à une campagne ou un scénario pour enregistrer une ressource partagée.'); return }
     setBusy(true)
     try {
-      const asset = await request<Asset>('/assets', bodyInit({ kind: block.kind, campaignId, campaignTitle, title: block.kind === 'personnage' ? block.name : block.title, portraitUrl: block.portraitUrl, ascendance: block.ascendance }))
+      const asset = await scopedRequest<Asset>('/assets', bodyInit({ kind: block.kind, campaignId, campaignTitle, title: block.kind === 'personnage' ? block.name : block.title, portraitUrl: block.portraitUrl, ascendance: block.ascendance }))
       setAssets(prev => [...prev, asset]); updateBlock(stageId, block.id, { assetId: asset.id, npcId: undefined })
       setNotice('Ressource enregistrée. Enregistre le modèle ou la préparation pour conserver le lien.')
     } catch (error) { setNotice((error as Error).message) } finally { setBusy(false) }
@@ -239,7 +242,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
     const title = newTitle.trim() || 'Préparation sans titre'
     setBusy(true); setNotice('')
     try {
-      const created = await request<Preparation>('', bodyInit({ title, campaignId: params.get('campaignId'), scenarioId: params.get('scenarioId'), body: { summary: '', stages: [blankStage()] } }))
+      const created = await scopedRequest<Preparation>('', bodyInit({ title, campaignId: ghosts?GHOSTS:params.get('campaignId'), scenarioId: params.get('scenarioId'), body: { summary: '', stages: [blankStage()] } }))
       await refresh(); setAssetEdits({}); setDraft(created); setMode('edit'); setDirty(false); setNewTitle(''); setNotice('Préparation créée.')
     } catch (error) { setNotice((error as Error).message) }
     finally { setBusy(false) }
@@ -251,7 +254,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
       if (Object.keys(assetEdits).length) {
         if (!window.confirm('Enregistrer les modifications des ressources partagées dans tous les modules et séances liés ?')) throw new Error('Enregistrement annulé.')
         for (const asset of Object.values(assetEdits)) {
-          const saved = await request<Asset>('/assets/'+encodeURIComponent(asset.id), { ...bodyInit(asset), method: 'PATCH' })
+          const saved = await scopedRequest<Asset>('/assets/'+encodeURIComponent(asset.id), { ...bodyInit(asset), method: 'PATCH' })
           setAssets(prev => prev.map(a => a.id === saved.id ? saved : a)); setAssetEdits(prev => { const next = {...prev}; delete next[saved.id]; return next })
         }
       }
@@ -260,7 +263,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
         if (!response.ok) { const failure=await response.json().catch(()=>null); throw new Error(failure?.message || 'Erreur HTTP '+response.status) }
         setDraft(value);setDirty(false);setNotice('Modèle enregistré.');return value
       }
-      const updated = await request<Preparation>(`/${encodeURIComponent(value.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+      const updated = await scopedRequest<Preparation>(`/${encodeURIComponent(value.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
       setDraft(updated); setDirty(false); await refresh(); setNotice('Préparation enregistrée.'); return updated
     } catch (error) { setNotice((error as Error).message); throw error }
     finally { setBusy(false) }
@@ -269,7 +272,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
     if (!draft || !window.confirm(`Supprimer définitivement « ${draft.title} » ?`)) return
     setBusy(true)
     try {
-      await request(`/${encodeURIComponent(draft.id)}`, { method: 'DELETE' })
+      await scopedRequest(`/${encodeURIComponent(draft.id)}`, { method: 'DELETE' })
       const list = await refresh(); setDraft(list[0] ?? null); setDirty(false); setNotice('Préparation supprimée.')
     } catch (error) { setNotice((error as Error).message) }
     finally { setBusy(false) }
@@ -281,10 +284,10 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
     const next={...draft,body:{...draft.body,stages:draft.body.stages.map(s=>s.id===stageId?{...s,blocks:s.blocks.map(b=>b.id===block.id?{...b,counter}:b)}:s)}}
     try {
       const saved=await save(next)
-      if(publish) {
+      if(publish&&!ghosts) {
         setBusy(true)
         try {
-          await request('/'+encodeURIComponent(saved.id)+'/publish-counters',bodyInit({revision:saved.revision}))
+          await scopedRequest('/'+encodeURIComponent(saved.id)+'/publish-counters',bodyInit({revision:saved.revision}))
           setNotice('Valeurs enregistrées et message confirmé dans Foundry.')
         } catch(e) { setNotice('Valeurs enregistrées ; diffusion non confirmée : '+(e as Error).message) }
         finally {setBusy(false)}
@@ -292,19 +295,19 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
     } catch { /* save reports the error */ }
   }
   async function share(block: Block) {
-    if (!draft) return
+    if (!draft||ghosts) return
     if (!window.confirm(`Partager « ${block.name || block.title || 'cette ressource'} » dans le salon Discord de la séance et dans Foundry ?`)) return
     setBusy(true); setNotice('')
     try {
       let prep = draft
       if (dirty) prep = await save(draft)
-      const result = await request<{ discordUrl: string; foundry: string }>(`/${encodeURIComponent(prep.id)}/share/${encodeURIComponent(block.id)}`, { method: 'POST' })
+      const result = await scopedRequest<{ discordUrl: string; foundry: string }>(`/${encodeURIComponent(prep.id)}/share/${encodeURIComponent(block.id)}`, { method: 'POST' })
       setNotice(`Publié sur Discord (${result.discordUrl}). Transmission à Foundry en attente de synchronisation.`)
     } catch (error) { setNotice(`Partage non confirmé : ${(error as Error).message}`) }
     finally { setBusy(false) }
   }
   async function promote(block: Block) {
-    if (!draft || block.npcId || block.kind !== 'personnage') return
+    if (!draft || (ghosts&&!templateModule) || block.npcId || block.kind !== 'personnage') return
     const name = block.name?.trim()
     if (!name) { setNotice('Indique le nom du personnage avant de le convertir.'); return }
     if (!window.confirm(`Créer une fiche PNJ permanente pour « ${name} » et lier ce personnage à la préparation ? Cela ne publie rien sur Discord ou Foundry.`)) return
@@ -321,7 +324,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
           if (!response.ok) throw new Error(data?.message || `Erreur HTTP ${response.status}`)
           return data as { npcId:string;created:boolean;body:Preparation['body'] }
         })()
-        : await request<{ npcId: string; created: boolean; preparation: Preparation }>(
+        : await scopedRequest<{ npcId: string; created: boolean; preparation: Preparation }>(
           `/${encodeURIComponent(prep.id)}/promote/${encodeURIComponent(block.id)}`,
           bodyInit({ revision: prep.revision })
         )
@@ -369,13 +372,13 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
           {templateModule && mode === 'edit' && templateChecklist}
           {mode === 'edit' ? <div className="session-prep-fields">
             {!templateModule&&<><label>Titre<input value={draft.title} onChange={e => set({ title: e.target.value })} /></label>
-            <label>Campagne<select value={draft.campaignId ?? ''} onChange={e => set({ campaignId: e.target.value || null })}><option value="">— Sans campagne —</option>{campaigns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+            <label>Campagne<select disabled={ghosts} value={draft.campaignId ?? ''} onChange={e => set({ campaignId: e.target.value || null })}><option value="">— Sans campagne —</option>{campaigns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
             <label>Scénario<select value={draft.scenarioId ?? ''} onChange={e => set({ scenarioId: e.target.value || null })}><option value="">— Sans scénario —</option>{scenarios.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>
-            <label>Séance Discord<select value={draft.sessionId ?? ''} onChange={e => set({ sessionId: e.target.value || null })}><option value="">Automatique si une seule séance active</option>{sessions.map(s => <option key={s.id} value={s.id}>Séance n°{s.number}{s.channelName ? ` · #${s.channelName}` : ''}{s.ended ? ' (terminée)' : !s.channelId ? ' (sans canal)' : ''}</option>)}</select></label></>}
+            <label>{ghosts?'Séance associée':'Séance Discord'}<select value={draft.sessionId ?? ''} onChange={e => set({ sessionId: e.target.value || null })}><option value="">{ghosts?"Non associée":"Automatique si une seule séance active"}</option>{sessions.map(s => <option key={s.id} value={s.id}>Séance n°{s.number}{s.channelName ? ` · #${s.channelName}` : ''}{s.ended ? ' (terminée)' : !s.channelId ? ' (sans canal)' : ''}</option>)}</select></label></>}
             <label className="session-prep-full">Introduction / objectif général<textarea rows={3} value={draft.body.summary} onChange={e => set({ body: { ...draft.body, summary: e.target.value } })}/></label>
           </div> : <div className="session-prep-summary">{draft.body.summary || 'Aucun objectif général renseigné.'}</div>}
-          {!templateModule&&<div className="session-prep-channel">Salon de partage : {currentSession?.channelId ? `#${currentSession.channelName || currentSession.channelId}${currentSession.ended ? ' · séance terminée' : ''}` : !draft.sessionId && unambiguousActive.length === 1 ? `#${unambiguousActive[0].channelName || unambiguousActive[0].channelId} (séance active)` : 'à associer via /debut-seance'} · Les partages sont envoyés sur Discord puis relayés dans Foundry.</div>}
-          {!templateModule && mode === 'edit' && <ModuleTemplatePicker draft={draft} dirty={dirty} campaigns={activeWorks ?? [...campaigns,...scenarios]} onImport={(stages,summary)=>{setDraft(current=>current?({...current,body:{summary:[current.body.summary,summary].filter(Boolean).join('\n\n'),stages:[...current.body.stages,...stages]}}):current);setDirty(true)}}/>}
+          {!templateModule&&!ghosts&&<div className="session-prep-channel">Salon de partage : {currentSession?.channelId ? `#${currentSession.channelName || currentSession.channelId}${currentSession.ended ? ' · séance terminée' : ''}` : !draft.sessionId && unambiguousActive.length === 1 ? `#${unambiguousActive[0].channelName || unambiguousActive[0].channelId} (séance active)` : 'à associer via /debut-seance'} · Les partages sont envoyés sur Discord puis relayés dans Foundry.</div>}
+          {!templateModule && mode === 'edit' && <ModuleTemplatePicker table={table} draft={draft} dirty={dirty} campaigns={activeWorks ?? [...campaigns,...scenarios]} onImport={(stages,summary)=>{setDraft(current=>current?({...current,body:{summary:[current.body.summary,summary].filter(Boolean).join('\n\n'),stages:[...current.body.stages,...stages]}}):current);setDirty(true)}}/>}
           <div className="session-prep-stages">{draft.body.stages.map((stage, index) => <article className={`session-prep-stage${stage.done ? ' is-done' : ''}`} key={stage.id}>
             <div className="session-prep-stage-head"><span className="session-prep-step-number">{index + 1}</span>{mode === 'edit' ? <><input aria-label="Nom de l’étape" value={stage.title} onChange={e => updateStage(stage.id, { title: e.target.value })}/><input className="session-prep-time" aria-label="Horaire indicatif" placeholder="Horaire" value={stage.time} onChange={e => updateStage(stage.id, { time: e.target.value })}/><button type="button" title="Monter l’étape" onClick={() => updateStages(stages => move(stages, index, -1))}>↑</button><button type="button" title="Descendre l’étape" onClick={() => updateStages(stages => move(stages, index, 1))}>↓</button><button type="button" className="danger" onClick={() => updateStages(stages => stages.filter(s => s.id !== stage.id))}>×</button></> : <><h3>{stage.title}</h3><small>{stage.time}</small>{!templateModule&&<button type="button" onClick={() => void toggleDone(stage.id)}>{stage.done ? '✓ Jouée' : 'Marquer jouée'}</button>}</>}</div>
             {mode === 'edit' ? <textarea className="session-prep-stage-notes" rows={2} placeholder="Déroulé, objectifs, points d’attention..." value={stage.notes} onChange={e => updateStage(stage.id, { notes: e.target.value })}/> : stage.notes && <p className="session-prep-stage-notes">{stage.notes}</p>}
@@ -398,7 +401,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
                     {portraitFeedback[block.id] && <small role="status">{portraitFeedback[block.id]}</small>}
                     <button type="button" disabled={busy || uploadingPortrait !== null || !dirty} onClick={() => void save().catch(() => undefined)}>Enregistrer l’illustration</button>
                   </div>}
-                  {!templateModule && <button type="button" className="primary" disabled={busy || uploadingPortrait !== null || !canShare || !portrait || !block.title.trim()} onClick={() => void share(block)}>Publier l’illustration · Discord + Foundry</button>}
+                  {!templateModule && !ghosts && <button type="button" className="primary" disabled={busy || uploadingPortrait !== null || !canShare || !portrait || !block.title.trim()} onClick={() => void share(block)}>Publier l’illustration · Discord + Foundry</button>}
                 </div>}
                 {block.kind === 'personnage' && <div className="session-prep-character">
                   <div className={`session-prep-portrait${mode === 'edit' && !block.npcId ? ' can-upload' : ''}`}
@@ -433,7 +436,7 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
                       onClick={() => { void save().then(() => setPortraitFeedback(previous => ({ ...previous, [block.id]: 'Portrait enregistré dans la préparation.' }))).catch(error => setPortraitFeedback(previous => ({ ...previous, [block.id]: `Enregistrement impossible : ${error instanceof Error ? error.message : String(error)}` }))) }}>
                       {busy ? 'Enregistrement…' : 'Enregistrer le portrait'}
                     </button></>}<label className="session-prep-checkbox"><input type="checkbox" checked={block.showName !== false} onChange={e => updateBlock(stage.id, block.id, { showName: e.target.checked })}/> Afficher le nom aux joueurs</label></> : <><strong>{npc?.nom ?? block.name ?? 'Personnage temporaire'}</strong><small>{block.npcId ? 'Fiche MJ' : 'Temporaire · sans fiche MJ'} · Ascendance : {npc?.ascendance || block.ascendance || 'non précisée'}</small></>}
-                    <div className="session-prep-actions">{block.npcId && <Link to={`/pf2-mj/npcs/${encodeURIComponent(block.npcId)}`}>Ouvrir la fiche MJ</Link>}{!block.npcId && <button type="button" disabled={busy || uploadingPortrait !== null || !block.name?.trim()} onClick={() => void promote(block)}>Enregistrer comme PNJ permanent</button>}{!templateModule&&<button disabled={busy || uploadingPortrait !== null || !canShare} type="button" className="primary" onClick={() => void share(block)}>Partager · Discord + Foundry</button>}</div>
+                    <div className="session-prep-actions">{block.npcId && <Link to={`/pf2-mj/npcs/${encodeURIComponent(block.npcId)}`}>Ouvrir la fiche MJ</Link>}{!block.npcId && (!ghosts||templateModule) && <button type="button" disabled={busy || uploadingPortrait !== null || !block.name?.trim()} onClick={() => void promote(block)}>Enregistrer comme PNJ permanent</button>}{!templateModule&&!ghosts&&<button disabled={busy || uploadingPortrait !== null || !canShare} type="button" className="primary" onClick={() => void share(block)}>Partager · Discord + Foundry</button>}</div>
                   </div>
                 </div>}
                 {block.kind==='compteur' && block.counter && <div className="session-prep-block-fields">
@@ -442,12 +445,12 @@ export default function SessionPreparations({ campaigns, scenarios, activeWorks,
                   {!templateModule&&<div className="session-prep-actions">
                     <button type="button" disabled={busy||block.counter.value<=block.counter.min} onClick={()=>void changeCounter(stage.id,block,{value:block.counter!.value-1},block.counter!.broadcast)}>−1</button>
                     <button type="button" disabled={busy||block.counter.value>=block.counter.max} onClick={()=>void changeCounter(stage.id,block,{value:block.counter!.value+1},block.counter!.broadcast)}>+1</button>
-                    <label><input type="checkbox" disabled={busy} checked={block.counter.broadcast} onChange={e=>void changeCounter(stage.id,block,{broadcast:e.target.checked},e.target.checked)}/> Diffuser dans Foundry</label>
-                    {block.counter.broadcast&&<button type="button" disabled={busy} onClick={()=>void changeCounter(stage.id,block,{},true)}>Republier</button>}
+                    {!ghosts&&<label><input type="checkbox" disabled={busy} checked={block.counter.broadcast} onChange={e=>void changeCounter(stage.id,block,{broadcast:e.target.checked},e.target.checked)}/> Diffuser dans Foundry</label>}
+                    {!ghosts&&block.counter.broadcast&&<button type="button" disabled={busy} onClick={()=>void changeCounter(stage.id,block,{},true)}>Republier</button>}
                   </div>}
                   {templateModule&&<small>La valeur repart de l’initiale à l’import ; diffusion uniquement depuis une préparation de séance.</small>}</div>
                 </div>}
-                {mode === 'edit' ? <div className="session-prep-block-fields">{block.kind !== 'personnage' && <label>Titre<input value={block.title} onChange={e => updateBlock(stage.id, block.id, { title: e.target.value })}/></label>}{block.kind === 'loot' && <label>Quantité<input value={block.quantity ?? ''} onChange={e => updateBlock(stage.id, block.id, { quantity: e.target.value })}/></label>}{block.kind === 'rencontre' && <label>Référence Foundry / scène<input value={block.reference ?? ''} onChange={e => updateBlock(stage.id, block.id, { reference: e.target.value })}/></label>}<label className="session-prep-full">{block.kind === 'personnage' ? 'Notes / rôle dans cette scène' : block.kind === 'illustration' ? 'Notes MJ (non publiées, facultatives)' : 'Contenu'}<textarea rows={3} value={block.text} onChange={e => updateBlock(stage.id, block.id, { text: e.target.value })}/></label>{block.kind === 'lore' && <label className="session-prep-checkbox"><input type="checkbox" checked={block.secret === true} onChange={e => updateBlock(stage.id, block.id, { secret: e.target.checked })}/> Secret MJ</label>}</div> : <><h4>{block.kind !== 'personnage' ? block.title : ''}{block.kind === 'loot' && block.quantity ? ` · ${block.quantity}` : ''}</h4>{block.kind === 'lore' && block.secret && <small className="session-prep-secret">🔒 Secret MJ</small>}{block.text && <p className="session-prep-block-text">{block.text}</p>}{block.reference && <small>{block.reference}</small>}</>}
+                {mode === 'edit' ? <div className="session-prep-block-fields">{block.kind !== 'personnage' && <label>Titre<input value={block.title} onChange={e => updateBlock(stage.id, block.id, { title: e.target.value })}/></label>}{block.kind === 'loot' && <label>Quantité<input value={block.quantity ?? ''} onChange={e => updateBlock(stage.id, block.id, { quantity: e.target.value })}/></label>}{block.kind === 'rencontre' && <label>{ghosts?'Référence / scène':'Référence Foundry / scène'}<input value={block.reference ?? ''} onChange={e => updateBlock(stage.id, block.id, { reference: e.target.value })}/></label>}<label className="session-prep-full">{block.kind === 'personnage' ? 'Notes / rôle dans cette scène' : block.kind === 'illustration' ? 'Notes MJ (non publiées, facultatives)' : 'Contenu'}<textarea rows={3} value={block.text} onChange={e => updateBlock(stage.id, block.id, { text: e.target.value })}/></label>{block.kind === 'lore' && <label className="session-prep-checkbox"><input type="checkbox" checked={block.secret === true} onChange={e => updateBlock(stage.id, block.id, { secret: e.target.checked })}/> Secret MJ</label>}</div> : <><h4>{block.kind !== 'personnage' ? block.title : ''}{block.kind === 'loot' && block.quantity ? ` · ${block.quantity}` : ''}</h4>{block.kind === 'lore' && block.secret && <small className="session-prep-secret">🔒 Secret MJ</small>}{block.text && <p className="session-prep-block-text">{block.text}</p>}{block.reference && <small>{block.reference}</small>}</>}
               </div>
             })}</div>
             {mode === 'edit' && <div className="session-prep-add"><select aria-label="Type de bloc" value={addKind[stage.id] ?? 'texte'} onChange={e => setAddKind(current => ({ ...current, [stage.id]: e.target.value as BlockKind }))}>{blockKinds.map(kind => <option key={kind} value={kind}>{blockLabels[kind]}</option>)}</select><button type="button" onClick={() => updateStage(stage.id, { blocks: [...stage.blocks, blankBlock(addKind[stage.id] ?? 'texte')] })}>+ Ajouter un bloc</button></div>}

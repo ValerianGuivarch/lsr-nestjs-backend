@@ -1,6 +1,4 @@
-import GhostsPreparations from './GhostsPreparations'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 type Account = { discordUserId:string; wikiUsername:string; playerName:string }
 type Character = {npcId:string;displayName:string;wikiPageTitle:string;owners:Account[];progression:{level:number;totalXp:number;xpIntoLevel:number}}
@@ -10,6 +8,7 @@ const endpoint='/apil7r/pf2-mj/player-codex/ghosts-admin/players'
 export default function GhostsAdminPage({view}:{view:'players'|'journal'|'sessions'}) {
   const [data,setData]=useState<Directory|null>(null)
   const [sessions,setSessions]=useState<Session[]>([])
+  const [planning,setPlanning]=useState<string|null>(null)
   const [calendar,setCalendar]=useState<{label:string;startYear:number}|null>(null)
   const [name,setName]=useState('')
   const [owner,setOwner]=useState('')
@@ -24,9 +23,10 @@ export default function GhostsAdminPage({view}:{view:'players'|'journal'|'sessio
         if(!response.ok)throw Error('Répertoire indisponible.')
         setData(await response.json())
       } else {
-        const [response,calendarResponse]=await Promise.all([fetch('/apil7r/pf2-mj/sessions?table=season-of-ghosts',{cache:'no-store'}),fetch('/apil7r/pf2-mj/sessions/ghosts/calendar',{cache:'no-store'})])
+        const [response,calendarResponse,planningResponse]=await Promise.all([fetch('/apil7r/pf2-mj/sessions?table=season-of-ghosts',{cache:'no-store'}),fetch('/apil7r/pf2-mj/sessions/ghosts/calendar',{cache:'no-store'}),fetch('/apil7r/pf2-mj/sessions/ghosts/planning',{cache:'no-store'})])
         if(!calendarResponse.ok)throw Error('Calendrier indisponible.')
         setCalendar(await calendarResponse.json())
+        if(planningResponse.ok)setPlanning((await planningResponse.json()).date??null)
         if(!response.ok)throw Error('Séances indisponibles.')
         setSessions(await response.json())
       }
@@ -56,8 +56,7 @@ export default function GhostsAdminPage({view}:{view:'players'|'journal'|'sessio
       </form><p>Le joueur retrouvera sa fiche dans Mes personnages. Aucun Actor Foundry n'est créé.</p></div>
       <div className="player-hub-grid">{data.characters.map(c=><article className="player-hub-tile" key={c.npcId}><strong>{c.displayName}</strong><span>{c.owners.map(o=>o.wikiUsername).join(', ')||'Sans propriétaire'}</span><small>Niveau {c.progression.level} · {c.progression.totalXp} XP cumulés · {c.progression.xpIntoLevel}/1000 XP</small></article>)}</div>
     </>}
-    {view==='journal'&&<div className="player-hub-panel"><h2>La Saison des Fantômes</h2><p>Campagne de cette table. Le catalogue et les documents restent communs.</p><Link to="/pf2-mj/campaigns/season-of-ghosts">Ouvrir la campagne</Link></div>}
-    {view==='sessions'&&<GhostsPreparations/>}
+    {view==='sessions'&&<p>Prochaine date retenue : <strong>{planning??'Non planifiée'}</strong></p>}
     {view!=='players'&&<div className="player-hub-panel"><h2>Historique des séances</h2>{calendar&&<p>{calendar.label} — début de campagne : {calendar.startYear}.</p>}{!loading&&!sessions.length&&<p>Aucune séance enregistrée.</p>}
       {sessions.map(s=><article key={s.id}><h3>Séance {s.sessionNumber} — {s.title||'Sans titre'}</h3><p>{s.date||'Date non renseignée'} · {s.sessionXp} XP par PJ · {s.published?'Publiée':'Brouillon'}</p><p>En jeu{calendar?' ('+calendar.label+')':''} : {s.inGameStartDate||'—'} → {s.inGameEndDate||'—'}</p></article>)}
       <a href="https://wiki.l7r.fr/wiki/Sp%C3%A9cial:PF2GhostsSessions">Ouvrir les séances et résumés dans le Wiki</a>

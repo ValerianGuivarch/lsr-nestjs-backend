@@ -95,6 +95,12 @@ export class SessionPreparationService {
     const rows = await this.db.query('SELECT 1 FROM pf2_session WHERE id=? AND jdr_table_id=?', [id,tableId]) as unknown[]
     if (!rows.length) throw new BadRequestException('La séance sélectionnée est introuvable.')
   }
+  private validateCampaignScope(tableId:JdrTableId,campaignId:string|null,scenarioId:string|null,body:PrepBody) {
+    const ghostWork=(id:string|null)=>id==='season-of-ghosts'||/^season-of-ghosts-volume-[1-4]$/.test(id??'')
+    if(tableId==='season-of-ghosts') {
+      if(campaignId!=='season-of-ghosts'||(scenarioId&&!ghostWork(scenarioId))||body.stages.some(stage=>stage.blocks.some(block=>block.counter?.broadcast))) throw new BadRequestException('Préparation Fantômes : campagne dédiée, sans diffusion Foundry.')
+    } else if(ghostWork(campaignId)||ghostWork(scenarioId)) throw new BadRequestException('Cette campagne appartient à la table Saison des Fantômes.')
+  }
   async create(input: Record<string, unknown>, table: string = LEGACY_JDR_TABLE_ID): Promise<unknown> {
     const tableId=this.table(table)
     const id = randomUUID()
@@ -104,7 +110,7 @@ export class SessionPreparationService {
     const sessionId = this.optionalId(input?.sessionId, 'Séance')
     await this.validateSession(sessionId,tableId)
     const body = this.body(input?.body ?? { stages: [], summary: '' })
-    if(tableId==='season-of-ghosts' && (campaignId!=='season-of-ghosts' || scenarioId || body.stages.some(stage=>stage.blocks.some(block=>block.assetId || block.npcId || block.counter?.broadcast)))) throw new BadRequestException('Préparation Fantômes : campagne et blocs locaux uniquement.')
+    this.validateCampaignScope(tableId,campaignId,scenarioId,body)
     await this.validateAssets(body)
     await this.db.query('INSERT INTO pf2_session_preparation(id,title,campaign_id,scenario_id,session_id,body_json,jdr_table_id) VALUES (?,?,?,?,?,?,?)', [id, title, campaignId, scenarioId, sessionId, JSON.stringify(body),tableId])
     return this.get(id,tableId)
@@ -120,7 +126,7 @@ export class SessionPreparationService {
     const sessionId = this.optionalId(input.sessionId, 'Séance')
     await this.validateSession(sessionId,tableId)
     const body = this.body(input.body)
-    if(tableId==='season-of-ghosts' && (campaignId!=='season-of-ghosts' || scenarioId || body.stages.some(stage=>stage.blocks.some(block=>block.assetId || block.npcId || block.counter?.broadcast)))) throw new BadRequestException('Préparation Fantômes : campagne et blocs locaux uniquement.')
+    this.validateCampaignScope(tableId,campaignId,scenarioId,body)
     await this.validateAssets(body)
     await this.db.transaction(async manager => {
       const rows = await manager.query('SELECT revision FROM pf2_session_preparation WHERE id=? AND jdr_table_id=?', [id,tableId]) as Array<{ revision: number }>

@@ -6,6 +6,24 @@ import {describe,it,expect,vi} from 'vitest'
 import ChoiceLibreWorkspace from './ChoiceLibre'
 vi.mock('./SessionPreparations',()=>({default:({templateModule,templateChecklist}:{templateModule?:{title:string};templateChecklist?:React.ReactNode})=> <div>{templateModule?'Éditeur modèle '+templateModule.title:'Éditeur historique'}{templateChecklist}</div>}))
 describe('Choix libre MJ',()=>{
+  it('places Ghosts models in their own workspace and preserves direct module links',async()=>{
+    ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true
+    const element=document.createElement('div');document.body.append(element);const root=createRoot(element)
+    const check={source:'done',template:'done',entities:'partial',foundry:'na',review:'done'}
+    const fetchMock=vi.fn(async()=>new Response(JSON.stringify({campaigns:[{id:'season-of-ghosts',title:'Fantômes'},{id:'legacy',title:'Éclaireurs'}],modules:[
+      {key:'g',scenarioId:'season-of-ghosts-volume-1',componentId:'chapter',hasTemplate:true,title:'Réveil',group:'Tome 1',campaignIds:['season-of-ghosts'],order:1,campaignOrder:{'season-of-ghosts':1},checklist:check,progress:'todo',ready:false},
+      {key:'l',scenarioId:'legacy',componentId:'',hasTemplate:true,title:'Ancien module',group:'',campaignIds:['legacy'],order:1,campaignOrder:{legacy:1},checklist:check,progress:'todo',ready:false}],characters:[],quests:[]})))
+    vi.stubGlobal('fetch',fetchMock)
+    try{
+      await act(async()=>root.render(<MemoryRouter><ChoiceLibreWorkspace table="season-of-ghosts" campaigns={[]} scenarios={[]} activeWorks={[{id:'season-of-ghosts',title:'Fantômes'},{id:'legacy',title:'Éclaireurs'}]}/></MemoryRouter>))
+      expect(fetchMock).toHaveBeenCalledWith('/apil7r/pf2-mj/choice-libre/ghosts-modules',expect.anything())
+      expect(element.textContent).toContain('Réveil')
+      expect(element.textContent).not.toContain('Ancien module')
+      expect(element.textContent).not.toContain('Journal de quêtes')
+      await act(async()=>[...element.querySelectorAll('button')].find(b=>b.textContent==='Modifier le modèle')!.click())
+      expect(element.textContent).toContain('Éditeur modèle Fantômes — Tome 1 — Réveil')
+    }finally{await act(async()=>root.unmount());element.remove();vi.unstubAllGlobals()}
+  })
   it('affiche les quêtes sans clé et masque les votes par défaut et enregistre une checklist',async()=>{
     ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true
     const element=document.createElement('div'); document.body.append(element);const root=createRoot(element)

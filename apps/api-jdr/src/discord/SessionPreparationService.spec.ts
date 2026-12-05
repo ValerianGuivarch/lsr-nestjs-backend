@@ -46,6 +46,17 @@ describe('SessionPreparationService', () => {
     expect(await service.list('season-of-ghosts')).toEqual([])
   })
 
+  it('keeps shared Ghosts images usable without enabling cross-table preparation or broadcasts',async()=>{
+    const asset=await service.saveAsset(null,{kind:'illustration',campaignId:'season-of-ghosts',campaignTitle:'La Saison des Fantômes',title:'Carte',portraitUrl:'https://example.test/map.png'})
+    const body={summary:'MJ',stages:[{id:'stage',title:'Etape',blocks:[{id:'image',kind:'illustration',title:'Carte',assetId:asset.id}]}]}
+    const input={title:'Fantômes',campaignId:'season-of-ghosts',scenarioId:'season-of-ghosts-volume-1',body}
+    const prep=await service.create(input,'season-of-ghosts')
+    expect(prep).toMatchObject({body:{stages:[{blocks:[{assetId:asset.id}]}]}})
+    await expect(service.create(input)).rejects.toThrow('appartient')
+    await expect(service.create({...input,scenarioId:'other'},'season-of-ghosts')).rejects.toThrow('campagne dédiée')
+    const withBroadcast={...input,body:{summary:'',stages:[{id:'stage',title:'Etape',blocks:[{id:'counter',kind:'compteur',title:'Compteur',counter:{min:0,max:10,initial:0,value:0,broadcast:true}}]}]}}
+    await expect(service.create(withBroadcast,'season-of-ghosts')).rejects.toThrow('sans diffusion')
+  })
   it('stores the next confirmed date independently and replaces it on rescheduling',async()=>{
     expect(await persistence.ghostsPlanning()).toBeNull()
     await persistence.setGhostsPlanning('2099-01-01','ghosts','channel')
