@@ -19,6 +19,27 @@ describe('Préparations des Fantômes',()=>{
     container.remove()
     vi.unstubAllGlobals()
   })
+  it('loads the empty plan and permits saving a new draft immediately',async()=>{
+    let stored:Record<string,unknown>|null=null
+    vi.stubGlobal('fetch',vi.fn(async(resource:RequestInfo|URL,init?:RequestInit)=>{
+      const url=String(resource)
+      if(url===base+query&&init?.method==='POST'){
+        stored={...JSON.parse(String(init.body)),id:'new-prep',revision:1}
+        return new Response(JSON.stringify(stored))
+      }
+      if(url===base+query)return new Response(JSON.stringify(stored?[stored]:[]))
+      if(url===base+'/sessions'+query)return new Response('[]')
+      if(url.endsWith('/ghosts/planning'))return new Response(JSON.stringify({date:null}))
+      throw Error('Unexpected request: '+url)
+    }))
+    await act(async()=>root.render(<GhostsPreparations/>))
+    expect(container.textContent).toContain('Non planifiée')
+    await act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Nouvelle préparation')!.click())
+    const save=[...container.querySelectorAll('button')].find(b=>b.textContent==='Enregistrer')!
+    expect(save.disabled).toBe(false)
+    await act(async()=>save.click())
+    expect(stored).toMatchObject({title:'Nouvelle préparation',campaignId:'season-of-ghosts'})
+  })
   it('loads the confirmed date and uses only scoped endpoints when creating a preparation',async()=>{
     let stored:Record<string,unknown>|null=null
     const fetchMock=vi.fn(async(resource:RequestInfo|URL,init?:RequestInit)=>{

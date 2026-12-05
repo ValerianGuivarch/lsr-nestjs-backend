@@ -25,7 +25,7 @@ export default function GhostsPreparations(){
   }
   useEffect(()=>{void load().catch(e=>setError(String(e)))},[])
   function edit(next:Preparation){setDraft(next);setDirty(true)}
-  function select(next:Preparation|null){if(dirty&&!window.confirm('Abandonner les modifications non enregistrées ?'))return;setDraft(next);setDirty(false)}
+  function select(next:Preparation|null){if(dirty&&!window.confirm('Abandonner les modifications non enregistrées ?'))return;setDraft(next);setDirty(Boolean(next&&!next.id))}
   async function save(){
     if(!draft)return
     setBusy(true);setError('')

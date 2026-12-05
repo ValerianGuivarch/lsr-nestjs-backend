@@ -88,7 +88,7 @@ export class Pf2SessionsController {
   ghostsCalendar() { return JDR_TABLES['season-of-ghosts'].calendar }
 
   @Get('ghosts/planning')
-  async ghostsPlanning() { return this.persistence.ghostsPlanning() }
+  async ghostsPlanning() { return (await this.persistence.ghostsPlanning()) ?? {date:null} }
 
   @Get(':id')
   async get(

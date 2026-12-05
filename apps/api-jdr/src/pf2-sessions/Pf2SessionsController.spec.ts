@@ -15,6 +15,14 @@ describe('Pf2SessionsController', () => {
     await expect(controller.list('unknown')).rejects.toThrow('Table de JDR inconnue')
   })
 
+  it('returns a JSON object even when no Ghosts session is planned',async()=>{
+    const persistence={ghostsPlanning:jest.fn().mockResolvedValue(null)}
+    const controller=new Pf2SessionsController(persistence as never,{} as never)
+    await expect(controller.ghostsPlanning()).resolves.toEqual({date:null})
+    persistence.ghostsPlanning.mockResolvedValue({date:'2099-01-02',guildId:'g',channelId:'c'})
+    await expect(controller.ghostsPlanning()).resolves.toEqual({date:'2099-01-02',guildId:'g',channelId:'c'})
+  })
+
   it('keeps the SQLite save successful when Discord is unavailable', async () => {
     const persistence = {
       createSession: jest.fn().mockResolvedValue(resume),
