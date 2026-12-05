@@ -71,5 +71,9 @@ rm -rf "$ROOT/support/mediawiki/LocalSettings.php"
 cp -a "$MEDIAWIKI_LOCAL_SETTINGS_SOURCE" "$ROOT/support/mediawiki/LocalSettings.php"
 docker compose --env-file "$APP_ENV_FILE" -f "$ROOT/support/mediawiki/docker-compose.yml" up -d
 
+echo "[deploy] starting independent Kanban stack"
+KANBAN_VERSION="$VERSION" docker compose --env-file "$APP_ENV_FILE" -f "$ROOT/deploy/linux/compose.kanban.yml" pull
+KANBAN_VERSION="$VERSION" docker compose --env-file "$APP_ENV_FILE" -f "$ROOT/deploy/linux/compose.kanban.yml" up -d --wait
+
 echo "[deploy] healthy: $APP_VERSION"
 docker compose --env-file "$APP_ENV_FILE" -f "$COMPOSE_FILE" ps

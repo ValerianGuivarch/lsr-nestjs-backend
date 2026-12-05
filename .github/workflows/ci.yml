@@ -39,3 +39,9 @@ jobs:
 
       - name: Build Golarion map image
         run: docker build -f deploy/linux/Dockerfile --target golarion-map -t lsr-golarion-map:ci .
+
+      - name: Build Kanban API image
+        run: docker build -f deploy/linux/Dockerfile --target api-kanban -t lsr-api-kanban:ci .
+
+      - name: Build Kanban web image
+        run: docker build -f deploy/linux/Dockerfile --target web-kanban -t lsr-web-kanban:ci .

@@ -1,0 +1,26 @@
+name: lsr-kanban
+services:
+  api-kanban:
+    image: ghcr.io/valerianguivarch/lsr-api-kanban:${KANBAN_VERSION:-main}
+    restart: unless-stopped
+    environment:
+      KANBAN_DB_PATH: /app/data/kanban.sqlite
+      KANBAN_OLLAMA_URL: ${KANBAN_OLLAMA_URL:-}
+      KANBAN_OLLAMA_MODEL: ${KANBAN_OLLAMA_MODEL:-qwen3:4b}
+    volumes:
+      - kanban-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3336/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  web-kanban:
+    image: ghcr.io/valerianguivarch/lsr-web-kanban:${KANBAN_VERSION:-main}
+    restart: unless-stopped
+    depends_on:
+      api-kanban:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4206:80"
+volumes:
+  kanban-data:

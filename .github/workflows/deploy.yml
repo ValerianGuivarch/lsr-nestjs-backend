@@ -37,6 +37,10 @@ jobs:
             image: lsr-web-recalbox
           - target: admin-jdr
             image: lsr-admin-jdr
+          - target: api-kanban
+            image: lsr-api-kanban
+          - target: web-kanban
+            image: lsr-web-kanban
           - target: golarion-map
             image: lsr-golarion-map
     steps:
